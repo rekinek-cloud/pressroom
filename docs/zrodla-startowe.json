@@ -1,0 +1,797 @@
+{
+ "opis": "Lista startowa do pierwszego uruchomienia. Po imporcie jedynym miejscem zmian jest panel. Adresy nie były sprawdzane na żywo: każdy przechodzi próbę pobrania przed włączeniem.",
+ "zrodla": [
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "OpenAI News",
+   "strona": "https://openai.com/news",
+   "kanal": "https://openai.com/news/rss.xml",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "Google AI Blog",
+   "strona": "https://blog.google/technology/ai/",
+   "kanal": "https://blog.google/technology/ai/rss/",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "Google Research Blog",
+   "strona": "https://research.google/blog/",
+   "kanal": "https://research.google/blog/rss/",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "Hugging Face Blog",
+   "strona": "https://huggingface.co/blog",
+   "kanal": "https://huggingface.co/blog/feed.xml",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "Mistral AI News",
+   "strona": "https://mistral.ai/news",
+   "kanal": "https://mistral.ai/news/rss",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "Microsoft Research",
+   "strona": "https://www.microsoft.com/en-us/research/blog/",
+   "kanal": "https://www.microsoft.com/en-us/research/feed/",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "NVIDIA Blog",
+   "strona": "https://blogs.nvidia.com/",
+   "kanal": "https://blogs.nvidia.com/feed/",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "Apple Machine Learning Research",
+   "strona": "https://machinelearning.apple.com/",
+   "kanal": "https://machinelearning.apple.com/rss.xml",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "Amazon Science",
+   "strona": "https://www.amazon.science/blog",
+   "kanal": "https://www.amazon.science/index.rss",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "Ai2 Blog",
+   "strona": "https://allenai.org/blog",
+   "kanal": "https://allenai.org/rss.xml",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: media i autorzy",
+   "nazwa": "The Decoder",
+   "strona": "https://the-decoder.com/",
+   "kanal": "https://the-decoder.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: media i autorzy",
+   "nazwa": "TechCrunch · AI",
+   "strona": "https://techcrunch.com/category/artificial-intelligence/",
+   "kanal": "https://techcrunch.com/category/artificial-intelligence/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: media i autorzy",
+   "nazwa": "VentureBeat · AI",
+   "strona": "https://venturebeat.com/category/ai/",
+   "kanal": "https://venturebeat.com/category/ai/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: media i autorzy",
+   "nazwa": "MIT Tech Review · AI",
+   "strona": "https://www.technologyreview.com/topic/artificial-intelligence/",
+   "kanal": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: media i autorzy",
+   "nazwa": "Simon Willison",
+   "strona": "https://simonwillison.net/",
+   "kanal": "https://simonwillison.net/atom/everything/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: media i autorzy",
+   "nazwa": "Latent Space",
+   "strona": "https://www.latent.space/",
+   "kanal": "https://www.latent.space/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: media i autorzy",
+   "nazwa": "Interconnects",
+   "strona": "https://www.interconnects.ai/",
+   "kanal": "https://www.interconnects.ai/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: media i autorzy",
+   "nazwa": "MarkTechPost",
+   "strona": "https://www.marktechpost.com/",
+   "kanal": "https://www.marktechpost.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: media i autorzy",
+   "nazwa": "One Useful Thing",
+   "strona": "https://www.oneusefulthing.org/",
+   "kanal": "https://www.oneusefulthing.org/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: media i autorzy",
+   "nazwa": "404 Media · AI",
+   "strona": "https://www.404media.co/tag/ai/",
+   "kanal": "https://www.404media.co/tag/ai/rss/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "TechCrunch",
+   "strona": "https://techcrunch.com/",
+   "kanal": "https://techcrunch.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "The Verge",
+   "strona": "https://www.theverge.com/",
+   "kanal": "https://www.theverge.com/rss/index.xml",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "Ars Technica",
+   "strona": "https://arstechnica.com/",
+   "kanal": "https://feeds.arstechnica.com/arstechnica/index",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "Wired",
+   "strona": "https://www.wired.com/",
+   "kanal": "https://www.wired.com/feed/rss",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "Engadget",
+   "strona": "https://www.engadget.com/",
+   "kanal": "https://www.engadget.com/rss.xml",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "The Register",
+   "strona": "https://www.theregister.com/",
+   "kanal": "https://www.theregister.com/headlines.atom",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "MIT Technology Review",
+   "strona": "https://www.technologyreview.com/",
+   "kanal": "https://www.technologyreview.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "Techmeme",
+   "strona": "https://www.techmeme.com/",
+   "kanal": "https://www.techmeme.com/feed.xml",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "Slashdot",
+   "strona": "https://slashdot.org/",
+   "kanal": "https://rss.slashdot.org/Slashdot/slashdotMain",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "Tom's Hardware",
+   "strona": "https://www.tomshardware.com/",
+   "kanal": "https://www.tomshardware.com/feeds/all",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "InfoQ",
+   "strona": "https://www.infoq.com/",
+   "kanal": "https://feed.infoq.com/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia",
+   "nazwa": "Hackaday",
+   "strona": "https://hackaday.com/",
+   "kanal": "https://hackaday.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia: źródła pierwotne",
+   "nazwa": "Apple Newsroom",
+   "strona": "https://www.apple.com/newsroom/",
+   "kanal": "https://www.apple.com/newsroom/rss-feed.rss",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia: źródła pierwotne",
+   "nazwa": "GitHub Blog",
+   "strona": "https://github.blog/",
+   "kanal": "https://github.blog/feed/",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Technologia: źródła pierwotne",
+   "nazwa": "Cloudflare Blog",
+   "strona": "https://blog.cloudflare.com/",
+   "kanal": "https://blog.cloudflare.com/rss/",
+   "waga": "pierwotne",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkty i startupy",
+   "nazwa": "Crunchbase News",
+   "strona": "https://news.crunchbase.com/",
+   "kanal": "https://news.crunchbase.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkty i startupy",
+   "nazwa": "Sifted",
+   "strona": "https://sifted.eu/",
+   "kanal": "https://sifted.eu/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkty i startupy",
+   "nazwa": "TechNode",
+   "strona": "https://technode.com/",
+   "kanal": "https://technode.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkty i startupy",
+   "nazwa": "Indie Hackers",
+   "strona": "https://www.indiehackers.com/",
+   "kanal": "https://www.indiehackers.com/feed.xml",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkty i startupy",
+   "nazwa": "Tomer Tunguz",
+   "strona": "https://tomtunguz.com/",
+   "kanal": "https://tomtunguz.com/index.xml",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkty i startupy",
+   "nazwa": "The Pragmatic Engineer",
+   "strona": "https://newsletter.pragmaticengineer.com/",
+   "kanal": "https://newsletter.pragmaticengineer.com/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Gospodarka i świat",
+   "nazwa": "The Economist",
+   "strona": "https://www.economist.com/",
+   "kanal": "https://www.economist.com/latest/rss.xml",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Gospodarka i świat",
+   "nazwa": "BBC News",
+   "strona": "https://www.bbc.com/news",
+   "kanal": "https://feeds.bbci.co.uk/news/rss.xml",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Gospodarka i świat",
+   "nazwa": "The Guardian",
+   "strona": "https://www.theguardian.com/international",
+   "kanal": "https://www.theguardian.com/international/rss",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Gospodarka i świat",
+   "nazwa": "Axios",
+   "strona": "https://www.axios.com/",
+   "kanal": "https://www.axios.com/feeds/feed.rss",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Gospodarka i świat",
+   "nazwa": "Yahoo Finance",
+   "strona": "https://finance.yahoo.com/",
+   "kanal": "https://finance.yahoo.com/news/rssindex",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Gospodarka i świat",
+   "nazwa": "The New York Times",
+   "strona": "https://www.nytimes.com/",
+   "kanal": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Nauka",
+   "nazwa": "Nature",
+   "strona": "https://www.nature.com/nature/",
+   "kanal": "https://www.nature.com/nature.rss",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Nauka",
+   "nazwa": "Phys.org",
+   "strona": "https://phys.org/",
+   "kanal": "https://phys.org/rss-feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Nauka",
+   "nazwa": "Quanta Magazine",
+   "strona": "https://www.quantamagazine.org/",
+   "kanal": "https://www.quantamagazine.org/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Nauka",
+   "nazwa": "ScienceAlert",
+   "strona": "https://www.sciencealert.com/",
+   "kanal": "https://www.sciencealert.com/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Nauka",
+   "nazwa": "Singularity Hub",
+   "strona": "https://singularityhub.com/",
+   "kanal": "https://singularityhub.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Nauka",
+   "nazwa": "Neuroscience News",
+   "strona": "https://neurosciencenews.com/",
+   "kanal": "https://neurosciencenews.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkcja i roboty",
+   "nazwa": "The Robot Report",
+   "strona": "https://www.therobotreport.com/",
+   "kanal": "https://www.therobotreport.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkcja i roboty",
+   "nazwa": "IEEE Spectrum Robotics",
+   "strona": "https://spectrum.ieee.org/robotics",
+   "kanal": "https://spectrum.ieee.org/feeds/topic/robotics.rss",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkcja i roboty",
+   "nazwa": "Robotics & Automation News",
+   "strona": "https://roboticsandautomationnews.com/category/robotics/",
+   "kanal": "https://roboticsandautomationnews.com/category/robotics/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkcja i roboty",
+   "nazwa": "New Atlas · Robotics",
+   "strona": "https://newatlas.com/robotics/",
+   "kanal": "https://newatlas.com/robotics/index.rss",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Produkcja i roboty",
+   "nazwa": "Make: Magazine",
+   "strona": "https://makezine.com/",
+   "kanal": "https://makezine.com/feed/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Chiny",
+   "nazwa": "量子位",
+   "strona": "https://www.qbitai.com/",
+   "kanal": "https://www.qbitai.com/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Chiny",
+   "nazwa": "IT之家",
+   "strona": "https://www.ithome.com/",
+   "kanal": "https://www.ithome.com/rss/",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Chiny",
+   "nazwa": "钛媒体",
+   "strona": "https://www.tmtpost.com/",
+   "kanal": "https://www.tmtpost.com/rss.xml",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Chiny",
+   "nazwa": "雷峰网",
+   "strona": "https://www.leiphone.com/",
+   "kanal": "https://www.leiphone.com/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Chiny",
+   "nazwa": "极客公园",
+   "strona": "https://www.geekpark.net/",
+   "kanal": "https://www.geekpark.net/rss",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Chiny",
+   "nazwa": "爱范儿",
+   "strona": "https://www.ifanr.com/",
+   "kanal": "https://www.ifanr.com/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Chiny",
+   "nazwa": "InfoQ 中文",
+   "strona": "https://www.infoq.cn/",
+   "kanal": "https://www.infoq.cn/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Chiny",
+   "nazwa": "Sspai",
+   "strona": "https://sspai.com/",
+   "kanal": "https://sspai.com/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "Chiny",
+   "nazwa": "ChinaTalk",
+   "strona": "https://www.chinatalk.media/",
+   "kanal": "https://www.chinatalk.media/feed",
+   "waga": "media",
+   "skad": "lista opentrends (MIT)"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "Google DeepMind",
+   "strona": "https://deepmind.google/blog/",
+   "kanal": "https://deepmind.google/blog/rss.xml",
+   "waga": "pierwotne",
+   "skad": "znaleziony w sieci"
+  },
+  {
+   "grupa": "AI: źródła pierwotne",
+   "nazwa": "Anthropic",
+   "strona": "https://www.anthropic.com/news",
+   "kanal": null,
+   "waga": "pierwotne",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Chiny",
+   "nazwa": "36Kr",
+   "strona": "https://36kr.com/",
+   "kanal": "https://36kr.com/feed",
+   "waga": "media",
+   "skad": "znaleziony w sieci"
+  },
+  {
+   "grupa": "Polska",
+   "nazwa": "Puls Biznesu",
+   "strona": "https://www.pb.pl/",
+   "kanal": "https://www.pb.pl/rss/najnowsze.xml",
+   "waga": "media",
+   "skad": "znaleziony w sieci"
+  },
+  {
+   "grupa": "Polska",
+   "nazwa": "Notes from Poland",
+   "strona": "https://notesfrompoland.com/",
+   "kanal": "https://notesfrompoland.com/feed/",
+   "waga": "media",
+   "skad": "znaleziony w sieci"
+  },
+  {
+   "grupa": "Polska",
+   "nazwa": "Spider's Web",
+   "strona": "https://spidersweb.pl/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Polska",
+   "nazwa": "Antyweb",
+   "strona": "https://antyweb.pl/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Polska",
+   "nazwa": "Bankier.pl",
+   "strona": "https://www.bankier.pl/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Polska",
+   "nazwa": "Money.pl",
+   "strona": "https://www.money.pl/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Polska",
+   "nazwa": "Business Insider Polska",
+   "strona": "https://businessinsider.com.pl/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Polska",
+   "nazwa": "Wirtualne Media",
+   "strona": "https://www.wirtualnemedia.pl/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Polska",
+   "nazwa": "MamStartup",
+   "strona": "https://mamstartup.pl/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Polska: źródła pierwotne",
+   "nazwa": "GUS",
+   "strona": "https://stat.gov.pl/",
+   "kanal": null,
+   "waga": "pierwotne",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Polska: źródła pierwotne",
+   "nazwa": "UOKiK",
+   "strona": "https://uokik.gov.pl/",
+   "kanal": null,
+   "waga": "pierwotne",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Polska: źródła pierwotne",
+   "nazwa": "Allegro: dla deweloperów",
+   "strona": "https://developer.allegro.pl/news",
+   "kanal": null,
+   "waga": "pierwotne",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Handel i e-commerce",
+   "nazwa": "Wiadomości Handlowe",
+   "strona": "https://www.wiadomoscihandlowe.pl/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Handel i e-commerce",
+   "nazwa": "dlahandlu.pl",
+   "strona": "https://www.dlahandlu.pl/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Handel i e-commerce",
+   "nazwa": "Ecommerce News Europe",
+   "strona": "https://ecommercenews.eu/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Handel i e-commerce",
+   "nazwa": "Practical Ecommerce",
+   "strona": "https://www.practicalecommerce.com/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Handel i e-commerce",
+   "nazwa": "Digital Commerce 360",
+   "strona": "https://www.digitalcommerce360.com/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Handel i e-commerce",
+   "nazwa": "Retail Dive",
+   "strona": "https://www.retaildive.com/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Handel i e-commerce",
+   "nazwa": "ChannelX",
+   "strona": "https://channelx.world/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Targi i wydarzenia",
+   "nazwa": "Exhibition World",
+   "strona": "https://www.exhibitionworld.co.uk/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Targi i wydarzenia",
+   "nazwa": "TSNN",
+   "strona": "https://www.tsnn.com/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Targi i wydarzenia",
+   "nazwa": "UFI",
+   "strona": "https://www.ufi.org/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Opakowania i druk",
+   "nazwa": "Packaging Dive",
+   "strona": "https://www.packagingdive.com/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Opakowania i druk",
+   "nazwa": "Packaging World",
+   "strona": "https://www.packworld.com/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Opakowania i druk",
+   "nazwa": "Packaging Europe",
+   "strona": "https://packagingeurope.com/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Opakowania i druk",
+   "nazwa": "Labels and Labeling",
+   "strona": "https://www.labelsandlabeling.com/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Opakowania i druk",
+   "nazwa": "Packaging News",
+   "strona": "https://www.packagingnews.co.uk/",
+   "kanal": null,
+   "waga": "media",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Unia Europejska",
+   "nazwa": "Komisja Europejska: komunikaty prasowe",
+   "strona": "https://ec.europa.eu/commission/presscorner/",
+   "kanal": null,
+   "waga": "pierwotne",
+   "skad": "do ustalenia przez program"
+  },
+  {
+   "grupa": "Unia Europejska",
+   "nazwa": "Eurostat",
+   "strona": "https://ec.europa.eu/eurostat",
+   "kanal": null,
+   "waga": "pierwotne",
+   "skad": "do ustalenia przez program"
+  }
+ ]
+}

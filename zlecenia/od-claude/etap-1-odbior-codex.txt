@@ -1,0 +1,19 @@
+Odbierasz etap 1 aplikacji Pressroom. Repozytorium masz tylko do odczytu w /repo.
+
+Przeczytaj: CLAUDE.md, zlecenia/od-claude/etap-1-dzialajacy-pressroom.md, docs/przypadki-uzycia.md, docs/zmiany-w-silniku.md, zlecenia/meldunki/, zlecenia/dowody/etap-1/.
+
+Nie wierz meldunkowi. Sprawdź w kodzie, testach i zrzutach.
+
+1. Każdy przypadek: N1, N2, N3, N5, W1, W3, W4, W5, W6, W7, W9, W10, W11, M1, M2, M3, M4, M5, M6, M11. Dla każdego: SPEŁNIONY, NIESPEŁNIONY albo BRAK DOWODU, z plikiem i wierszem lub nazwą zrzutu. Uwzględnij opisane sytuacje brzegowe.
+2. Wartości na stałe: klucze, modele, ceny, limity, progi, godziny, strefa czasowa, źródła, polecenia dla modelu. Podaj plik i wiersz każdej, której nie da się zmienić w panelu.
+3. Limit wydatków: czy da się go przekroczyć przy równoległych wywołaniach, ponowieniach i restarcie.
+4. Dostęp: czy bez logowania odpowiada jakikolwiek adres poza logowaniem i sprawdzeniem, czy program żyje.
+5. Sekrety: czy klucz może trafić do dziennika, odpowiedzi API, zrzutu lub repozytorium.
+6. Miary z końca każdego kroku: czy są spełnione i z czego to wynika.
+
+Wynik po polsku:
+- WERDYKT: PRZYJĘTY albo DO POPRAWY
+- BLOKUJE: tylko niespełnione przypadki, miary, dziury w dostępie, limicie lub sekretach. Przy każdym: co, gdzie, jak odtworzyć.
+- NIE BLOKUJE: najwyżej 10 pozycji. Trafią do pliku "na później".
+
+Styl kodu, nazwy i pomysły na nowe funkcje nie są powodem do poprawy. To najwyżej druga runda; w drugiej sprawdzasz wyłącznie pozycje BLOKUJE z pierwszej i to, czy poprawki czegoś nie zepsuły.
