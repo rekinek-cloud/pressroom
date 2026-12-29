@@ -14,7 +14,7 @@ export interface CatchupItem {
   key: string;
 }
 
-const Answer = z.object({ zdania: z.array(z.object({ tekst: z.string(), nr: z.coerce.number().int() })).min(1).max(10) });
+const Answer = z.object({ zdania: z.array(z.object({ tekst: z.string(), nr: z.coerce.number().int() })).min(1).max(40) });
 
 export async function writeCatchup(from: Date, to = new Date()): Promise<void> {
   const cfg = await settings();
@@ -23,7 +23,7 @@ export async function writeCatchup(from: Date, to = new Date()): Promise<void> {
     RETURNING from_at`;
   if (!claimed.length) return;
   const all = await since(from, to);
-  const top = split(all, { ...cfg, shortListSize: 12, singleSourceSlots: 4 }).short;
+  const top = split(all, { ...cfg, shortListSize: Number(cfg.catchupItems), singleSourceSlots: Number(cfg.catchupSingleSlots) }).short;
   // Without a model or money: the most important matters as they are.
   let list: CatchupItem[] = top.map((s) => ({ text: s.title, key: s.key }));
   let written = false;
@@ -34,7 +34,7 @@ export async function writeCatchup(from: Date, to = new Date()): Promise<void> {
       const user = top.map((s, i) => `${i + 1}. ${s.title} — ${s.summary}`).join("\n");
       const res = await chatJson({
         model: "pr_pisanie", purpose: "pr_podsumowanie", subject: `catchup:${from.toISOString()}`, promptVersion: `podsumowanie@${p.version}`,
-        system: p.text.replaceAll("{jezyk}", String(cfg.language)), user, schema: Answer, temperature: 0.1, maxTokens: 900, timeoutMs: 60_000,
+        system: p.text.replaceAll("{jezyk}", String(cfg.language)), user, schema: Answer, temperature: Number(cfg.temp_podsumowanie), maxTokens: Number(cfg.len_podsumowanie), timeoutMs: Number(cfg.catchupSeconds) * 1000,
       });
       const sentences = res.data.zdania.filter((z) => top[z.nr - 1] && !inventedNumbers(z.tekst, user.replace(/^\d+\. /gm, "")).length);
       if (sentences.length) {

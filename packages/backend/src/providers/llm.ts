@@ -177,8 +177,10 @@ const FAILOVER_TIMEOUT_MS = 30_000;
  * followed by a second paid request.
  */
 export async function chatJson<S extends z.ZodType>(options: ChatJsonOptions<S>): Promise<ChatJsonResult<z.infer<S>>> {
-  const override = await engineOverrides().prompt?.(options.purpose, options.system);
-  const opts = override ? { ...options, system: override.system, promptVersion: `${options.promptVersion}+${override.version}` } : options;
+  const override = await engineOverrides().prompt?.(options.purpose, options.system, options.user);
+  const opts = override ? { ...options, system: override.system, user: override.user ?? options.user,
+    temperature: override.temperature ?? options.temperature, maxTokens: override.maxTokens ?? options.maxTokens,
+    promptVersion: `${options.promptVersion}+${override.version}` } : options;
   if (!opts.fallbackModel) return chatOnce(opts);
   const prompt = preparePrompt(opts);
   const primary = requestFor(opts, modelSpec(opts.model), prompt);

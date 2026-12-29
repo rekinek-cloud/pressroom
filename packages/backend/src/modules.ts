@@ -267,13 +267,15 @@ export interface EngineOverrides {
   /** The same attempt's end: what it cost, or that the provider refused it and will not bill. */
   settlePaid?: (tx: Db, attemptId: number, result: PaidResult) => Promise<void>;
   /** Another system prompt for a model call, by purpose (providers/llm.ts). */
-  prompt?: (purpose: string, system: string) => Promise<{ system: string; version: string } | null>;
+  prompt?: (purpose: string, system: string, user: unknown) => Promise<{ system: string; version: string; user?: string; temperature?: number; maxTokens?: number } | null>;
   /** Engine schedules this site does not run (apps/worker/src/schedules.ts). */
   disabledSchedules?: readonly string[];
   /** false: no story digests are written (jobs/events.ts). */
   storyDigests?: boolean;
   /** A report with no body and no excerpt goes to the analysis too, not to "failed" (jobs/content.ts). */
   judgesHeadlines?: boolean;
+  /** Without its model or embeddings a grouping waits instead of falling back to plain rules (events/group.ts). */
+  groupingWaits?: boolean;
   /** A failure that is not the article's fault: it waits for as long as it takes (jobs/content.ts). */
   waitsOut?: (error: unknown) => boolean;
 }

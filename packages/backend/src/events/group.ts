@@ -19,10 +19,10 @@ import { modelRoute } from "../editorial/models.ts";
 import { enqueue, QUEUES } from "../jobs/queue.ts";
 import { newShortId, newUuid } from "../lib/ids.ts";
 import { collapseWhitespace } from "../lib/text.ts";
-import { editorialPolicy } from "../modules.ts";
+import { editorialPolicy, engineOverrides } from "../modules.ts";
 import { embeddingsAvailable, ensureInt8Embeddings } from "../providers/embeddings.ts";
 import { chatJson } from "../providers/llm.ts";
-import { completeReceipt, failureKind, isProviderUnavailable } from "../providers/receipts.ts";
+import { BudgetExceededError, completeReceipt, failureKind, isProviderUnavailable } from "../providers/receipts.ts";
 import { publishArticle, publishArticleTx, republishTx, type PublishResult } from "../publication/publish.ts";
 import { echoesOfIndependent, independentOfEcho, isIndependentSelectedSource } from "../publication/rules.ts";
 import { latestCompositeCondition } from "../publication/scope.ts";
@@ -76,8 +76,8 @@ import {
 
 export { finishRematch, recordSignal, type GroupResult, type RematchTask };
 
-const GRAY_SAME_OCC_MIN_CONF = 0.78;
-const GRAY_SAME_STORY_MIN_CONF = 0.82;
+/** How sure the model has to be; a module may set its own. */
+export const GRAY_MIN_CONF = { occurrence: 0.78, story: 0.82 };
 
 type Decision = GroupResult & { followUp?: RematchTask };
 
@@ -124,7 +124,7 @@ async function judgeGray(review: GrayReview, mode: "fact" | "story", cands: Cand
     for (const [id, verdict] of verdicts) review[mode].set(id, verdict);
   } catch (error) {
     // A provider outage permits conservative deterministic matching only outside selection.
-    if (review.selectionCandidate || !isProviderUnavailable(failureKind(error))) throw error;
+    if (review.selectionCandidate || engineOverrides().groupingWaits || !isProviderUnavailable(failureKind(error))) throw error;
   }
 }
 
@@ -613,11 +613,13 @@ async function decide(
   });
 
   let queryVec: Int8Vector | null = null;
+  // A module may rather leave the report pending (the sweep brings it back) than group it without vectors.
+  if (engineOverrides().groupingWaits && !embeddingsAvailable()) throw new BudgetExceededError("grouping", "no embedding model", 600);
   if (embeddingsAvailable()) {
     try {
       queryVec = await embedEditorialText(articleId, embedText);
     } catch (error) {
-      if (reader || !isProviderUnavailable(failureKind(error))) throw error;
+      if (reader || engineOverrides().groupingWaits || !isProviderUnavailable(failureKind(error))) throw error;
       queryVec = null;
     }
   }
@@ -784,7 +786,7 @@ async function decide(
             }
 
             const occ = sameOccurrence(cands, verdicts).find(
-              (c) => (verdicts.get(c.factId)?.confidence ?? 0) >= GRAY_SAME_OCC_MIN_CONF,
+              (c) => (verdicts.get(c.factId)?.confidence ?? 0) >= GRAY_MIN_CONF.occurrence,
             );
             if (occ) {
               const targetFact = activeEditorialIndex.getFact(occ.factId);
@@ -801,7 +803,7 @@ async function decide(
                 verdict = "new-fact-in-story";
               }
             } else {
-              const dev = storyForDevelopment(cands, verdicts, GRAY_SAME_STORY_MIN_CONF);
+              const dev = storyForDevelopment(cands, verdicts, GRAY_MIN_CONF.story);
               if (dev) {
                 storyId = dev.storyId;
                 verdict = "new-fact-in-story";
@@ -853,7 +855,7 @@ async function decide(
               // If gray story LLM found a confident SAME_OCCURRENCE on a conflict-free core, merge into its fact;
               // otherwise accept confident SAME_STORY (>= 0.82) as a new fact in that story.
               const occ = sameOccurrence(coreCands, verdicts).find(
-                (c) => (verdicts.get(c.factId)?.confidence ?? 0) >= GRAY_SAME_STORY_MIN_CONF,
+                (c) => (verdicts.get(c.factId)?.confidence ?? 0) >= GRAY_MIN_CONF.story,
               );
               if (occ) {
                 const core = activeEditorialIndex.getFact(occ.factId);
@@ -872,7 +874,7 @@ async function decide(
                     const v = verdicts.get(c.factId);
                     return (developmentAnchor(c) || activeEditorialIndex.getStoryCore(c.storyId)?.factId === c.factId)
                       && v?.relation === "SAME_STORY"
-                      && v.confidence >= GRAY_SAME_STORY_MIN_CONF;
+                      && v.confidence >= GRAY_MIN_CONF.story;
                   })
                   .sort((x, y) => (verdicts.get(y.factId)!.confidence - verdicts.get(x.factId)!.confidence) || (y.score - x.score))[0];
                 if (dev) {

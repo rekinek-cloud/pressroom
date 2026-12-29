@@ -76,7 +76,11 @@ function materialResult(articleId: string, change: "created" | "revised" | "prom
 
 // Material first discovered more than this long after its source time is archived by source time,
 // stays out of "today" and is never pushed. Must not be wider than the 72 h the v1 contract states.
-export const STALE_ON_DISCOVERY_MS = 48 * 3600 * 1000;
+export let STALE_ON_DISCOVERY_MS = 48 * 3600 * 1000;
+/** A module's own age at which a report first seen is history. The `newsCondition` below keeps the default. */
+export function setStaleOnDiscoveryHours(hours: number): void {
+  STALE_ON_DISCOVERY_MS = hours * 3600 * 1000;
+}
 // Source times more than an hour in the future are not trusted.
 export const FUTURE_TOLERANCE_MS = 3600 * 1000;
 // A scheduled post can be listed up to a day before the time its page states (fillScheduledPublications).

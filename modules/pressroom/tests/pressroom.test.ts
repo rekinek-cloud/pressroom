@@ -50,6 +50,8 @@ before(async () => {
 });
 
 after(async () => {
+  const { stopBoss } = await import("@aihot/backend/jobs/queue");
+  await stopBoss();
   fake.server.close();
   rmSync(backupDir, { recursive: true, force: true });
   await closeDb();
@@ -376,10 +378,6 @@ test("settings of the helper for pages without a feed and of the backups", async
   prove("backupKeepDays", "14 dni: kopia sprzed 5 dni zostaje", 3, "kopia sprzed 5 dni jest usuwana");
 });
 
-test("every setting of the panel has its proof here", () => {
-  assert.deepEqual(SETTINGS.map((s) => s.key).filter((k) => !tested.has(k)), []);
-});
-
 test("a report without a date is news, and one of the first import stays in the archive", async () => {
   const fresh = await article("Komunikat bez daty o nowym moście");
   const imported = await article("Stary komunikat bez daty o szkole");
@@ -440,11 +438,11 @@ test("a refresh nobody asked for does not keep the visit going", async () => {
 
 test("while the model does not answer the item waits, and afterwards nothing is paid twice", async () => {
   const id = await article();
-  await models.updateProvider(providerId, { baseUrl: "http://127.0.0.1:9/v1" });
+  await models.updateProvider(providerId, { baseUrl: "http://127.0.0.1:9/v1", key: "dobry-klucz-WXYZ" });
   await assert.rejects(analyze(id));
   const [none] = await sql`SELECT 1 FROM analyses WHERE article_id = ${id}`;
   assert.equal(none, undefined);
-  await models.updateProvider(providerId, { baseUrl: base });
+  await models.updateProvider(providerId, { baseUrl: base, key: "dobry-klucz-WXYZ" });
   const done = await run(id);
   assert.ok(done.calls >= 3);
   // The job delivered again, as after a crash: the answers already paid for are reused.
@@ -500,3 +498,387 @@ test("without the login only the empty page and the health check answer", async 
   delete process.env.PRESSROOM_GATE_SECRET;
   await app.close();
 });
+
+// --- domknięcie etapu 1 ---
+
+const corrections = await import("@aihot/backend/events/corrections");
+const { publishArticle } = await import("@aihot/backend/publication/publish");
+const auth = await import("../backend/auth.ts");
+
+const published = async (title: string) => {
+  const id = await article(title);
+  await run(id);
+  await publishArticle(id);
+  return id;
+};
+const storyOf = async (id: string) => (await sql<{ story_id: number | null }[]>`SELECT story_id FROM publications WHERE article_id = ${id}`)[0]!.story_id;
+const newStory = async (...ids: string[]) => {
+  const [story] = await sql<{ id: number }[]>`INSERT INTO stories (public_id, title) VALUES (gen_random_uuid(), 'Sprawa') RETURNING id`;
+  const [fact] = await sql<{ id: number; public_id: string }[]>`INSERT INTO facts (public_id, story_id, title) VALUES (gen_random_uuid(), ${story!.id}, 'fakt') RETURNING id, public_id`;
+  for (const id of ids) {
+    await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${fact!.id}, ${id}, 'report')`;
+    await publishArticle(id);
+  }
+  return { story: Number(story!.id), fact: fact!.public_id };
+};
+
+test("„Śledź” and „Zapisz” survive joining, merging and separating", async () => {
+  const marked = await published("Sprawa o nowej elektrowni");
+  const other = await published("Druga relacja o elektrowni");
+  for (const kind of ["follow", "save"]) await news.mark(kind, `a${marked}`, true);
+  const kept = async (where: string) => {
+    for (const kind of ["follow", "save"] as const) {
+      assert.deepEqual((await news.marked(kind)).map((s) => s.key), [where], `${kind} ${where}`);
+    }
+  };
+  await kept(`a${marked}`);
+
+  const first = await newStory(marked, other);
+  assert.equal(await storyOf(marked), first.story);
+  await kept(`s${first.story}`);
+  assert.equal((await news.storyDetail(`a${marked}`)).story.followed, true);
+
+  const second = await newStory(await published("Trzecia relacja"));
+  await corrections.mergeStories(first.story, second.story, "próba", "test");
+  await kept(`s${second.story}`);
+
+  await corrections.detachFromFact(other, "próba", "test");
+  await kept(`s${second.story}`);
+  await corrections.detachFromFact(marked, "próba", "test");
+  await kept(`a${marked}`);
+  assert.equal((await news.storyDetail(`s${second.story}`)).story.followed, false);
+
+  for (const kind of ["follow", "save"]) await news.mark(kind, `a${marked}`, false);
+  assert.equal((await news.marked("follow")).length, 0);
+  // A mark saved the old way (by the card's key) is carried over.
+  await sql`INSERT INTO pr_marks (kind, key) VALUES ('save', ${`a${marked}`}), ('follow', ${`s${second.story}`})`;
+  await setupSchema();
+  assert.deepEqual((await news.marked("save")).map((s) => s.key), [`a${marked}`]);
+  assert.deepEqual((await news.marked("follow")).map((s) => s.key), [`s${second.story}`]);
+  await sql`DELETE FROM pr_marks`;
+});
+
+test("without a model grouping waits, and joins when the model is back; a separation stays", async () => {
+  const { groupArticle } = await import("@aihot/backend/events/group");
+  const status = async (id: string) => (await sql<{ grouping_status: string }[]>`SELECT grouping_status FROM articles WHERE id = ${id}`)[0]!.grouping_status;
+  await sql`UPDATE articles SET grouping_status = 'complete' WHERE grouping_status = 'pending'`;
+  const a = await published("PARA Koncern Orion kupuje hutę Stalmet");
+  const b = await published("PARA Koncern Orion kupuje hutę Stalmet");
+  await models.applyModels();
+  // No model of likeness: nothing is joined by plain rules, both wait.
+  for (const id of [a, b]) await assert.rejects(groupArticle(id), /grouping|no embedding/);
+  assert.equal(await status(a), "pending");
+  await models.savePrice(providerId, "probne-wektory", "0.02", "0");
+  await models.chooseModel("podobienstwo", providerId, "probne-wektory");
+  await models.chooseModel("laczenie", providerId, "probny-maly");
+  await groupArticle(a);
+  await saveSetting("temp_laczenie", 0.4);
+  await saveSetting("len_laczenie", 777);
+  fake.seen.length = 0;
+  await groupArticle(b);
+  for (const body of fake.seen) {
+    assert.ok(!/\p{Script=Han}/u.test(body.messages.map((m: any) => m.content).join("")), body.messages[1].content);
+    assert.deepEqual([body.temperature, body.max_tokens ?? body.max_completion_tokens], [0.4, 777]);
+  }
+  await resetSetting("temp_laczenie");
+  await resetSetting("len_laczenie");
+  prove("temp_laczenie", "0", "0,4", "tyle dostaje model przy pytaniu o łączenie");
+  prove("len_laczenie", 512, 777, "tyle dostaje model przy pytaniu o łączenie");
+  assert.equal(await status(b), "complete");
+  assert.equal(await storyOf(a), await storyOf(b));
+
+  await corrections.detachFromFact(b, "Rozdzielone", "wlasciciel");
+  await groupArticle(b);
+  assert.notEqual(await storyOf(a), await storyOf(b));
+});
+
+test("the short list is full when few stories have many newsrooms", async () => {
+  const story = (i: number, sources: number, score: number) => ({ key: `k${i}`, sources, score, followed: false, lowered: false, update: false, at: new Date() }) as never;
+  const all = [story(0, 2, 10), ...Array.from({ length: 30 }, (_, i) => story(i + 1, 1, i * 3))];
+  const cfg = await settings();
+  const { short, rest } = news.split(all, cfg);
+  assert.equal(short.length, 20);
+  assert.equal(rest.length, 11);
+  // Many newsrooms first; then the highest rated single ones.
+  assert.ok(short.some((s) => s.key === "k0"));
+  assert.ok(short.some((s) => s.key === "k30") && !short.some((s) => s.key === "k1"));
+  // With enough stories of many newsrooms, single ones keep only their room.
+  const many = [...Array.from({ length: 30 }, (_, i) => story(i, 2, 50)), ...Array.from({ length: 30 }, (_, i) => story(100 + i, 1, 90))];
+  assert.equal(news.split(many, cfg).short.filter((s) => s.sources === 1).length, 5);
+});
+
+test("a stored key never goes to a new address", async () => {
+  await assert.rejects(models.updateProvider(providerId, { baseUrl: "http://inny.example/v1" }), /ponownego wpisania klucza/);
+  const [p] = await sql<{ base_url: string }[]>`SELECT base_url FROM pr_providers WHERE id = ${providerId}`;
+  assert.equal(p!.base_url, base);
+});
+
+test("„Dlaczego tu?” says at the top only what is at the top", () => {
+  const s = { followed: true, lowered: false, update: false, sources: 2, score: 50, primary: false, at: new Date() };
+  assert.ok(!news.why(s).includes("jest na górze"));
+  assert.match(news.why(s), /Wróci na górę, gdy pojawią się nowe fakty/);
+  assert.match(news.why({ ...s, update: true }), /jest na górze/);
+  assert.ok(!news.why({ ...s, update: true, lowered: true }).includes("jest na górze"));
+});
+
+test("one button sets the provider, the model for texts and the model for likeness", async () => {
+  const r = await models.saveSimple({ name: "Drugi", baseUrl: base, key: "dobry-klucz-ABCD", textModel: "probny-duzy", embedModel: "probne-wektory" });
+  assert.equal(r.status, "dziala");
+  const chosen = await models.activities();
+  assert.deepEqual(["ocena", "pisanie", "porzadkowanie", "laczenie"].map((k) => chosen[k as "ocena"]!.model), Array(4).fill("probny-duzy"));
+  assert.equal(chosen.podobienstwo!.model, "probne-wektory");
+  await models.deleteProvider(r.id);
+  for (const [activity, model] of [["ocena", "probny-maly"], ["pisanie", "probny-duzy"], ["porzadkowanie", "probny-maly"]] as const) await models.chooseModel(activity, providerId, model);
+  assert.ok((await banner()).noModel.includes("Łączenie w sprawy"));
+});
+
+test("settings of the advanced group", async () => {
+  const set = async (key: string, value: number | string) => { await saveSetting(key, value); await models.applyModels(); };
+  const back = async (key: string) => { await resetSetting(key); await models.applyModels(); };
+
+  // The engine's numbers: what the panel says is what the engine reads, without a restart.
+  const { THRESHOLDS } = await import("@aihot/backend/events/graph");
+  const { GRAY_MIN_CONF } = await import("@aihot/backend/events/group");
+  const { RETRY } = await import("@aihot/backend/jobs/content");
+  const materials = await import("@aihot/backend/content/materials");
+  const live: [string, () => unknown, number | string, unknown][] = [
+    ["grayOccurrence", () => GRAY_MIN_CONF.occurrence, 0.9, 0.9], ["grayStory", () => GRAY_MIN_CONF.story, 0.9, 0.9],
+    ["retryMinutes", () => RETRY.minutes.join(), "1, 2", "1,2"], ["badAnswers", () => RETRY.badAnswers, 5, 5],
+    ["extractRetries", () => RETRY.extract, 2, 2], ["outageMinutes", () => RETRY.outageMinutes, 30, 30],
+    ["staleOnDiscoveryHours", () => materials.STALE_ON_DISCOVERY_MS, 24, 86_400_000],
+    ...Object.keys(THRESHOLDS).filter((k) => SETTINGS.some((s) => s.key === `th_${k}`)).map((k): [string, () => unknown, number, number] => {
+      const def = SETTINGS.find((s) => s.key === `th_${k}`)!;
+      const value = def.max === 1 ? 0.5 : Number(def.default) + 1;
+      return [def.key, () => (THRESHOLDS as unknown as Record<string, number>)[k], value, value];
+    }),
+  ];
+  for (const [key, read, value, expected] of live) {
+    await models.applyModels();
+    const was = read();
+    await set(key, value);
+    assert.equal(read(), expected, key);
+    await back(key);
+    assert.equal(read(), was, key);
+    prove(key, was, value, "silnik od razu liczy z nową wartością");
+  }
+
+  // What the model is sent.
+  const sent = async (title = "Spółka Delta zmienia zarząd", body?: string) => {
+    const id = await article(title);
+    if (body) await sql`UPDATE articles SET excerpt = ${body} WHERE id = ${id}`;
+    const out = await run(id);
+    return { ...out, bodies: fake.seen as any[] };
+  };
+  const call = (bodies: any[], mark: string) => bodies.find((b) => b.messages[0].content.includes(mark));
+  for (const [activity, mark] of [["ocena", '"ocena"'], ["pisanie", '"tytul"'], ["porzadkowanie", '"zakres"']] as const) {
+    await set(`temp_${activity}`, 0.7);
+    await set(`len_${activity}`, 1333);
+    const b = call((await sent()).bodies, mark);
+    assert.equal(b.temperature, 0.7);
+    assert.equal(b.max_tokens ?? b.max_completion_tokens, 1333);
+    await back(`temp_${activity}`);
+    await back(`len_${activity}`);
+    prove(`temp_${activity}`, "0,1", "0,7", "tyle dostaje model");
+    prove(`len_${activity}`, "domyślna", 1333, "tyle dostaje model");
+  }
+  await set("writingMode", "wazne");
+  await set("scoreThreshold", 100);
+  await set("temp_tytul", 0.6);
+  await set("len_tytul", 1222);
+  const title = call((await sent()).bodies, '"tytul"');
+  assert.deepEqual([title.temperature, title.max_tokens ?? title.max_completion_tokens], [0.6, 1222]);
+  for (const k of ["writingMode", "scoreThreshold", "temp_tytul", "len_tytul"]) await back(k);
+  prove("temp_tytul", "0,1", "0,6", "tyle dostaje model przy samym tytule");
+  prove("len_tytul", 512, 1222, "tyle dostaje model przy samym tytule");
+
+  const short = "Spółka poinformowała o zmianie.";
+  assert.match((await sent("Spółka Zeta", short)).summary_zh, /tylko nagłówek/);
+  await set("headlineMinChars", 10);
+  assert.ok(!(await sent("Spółka Eta", short)).summary_zh.includes("tylko nagłówek"));
+  await back("headlineMinChars");
+  prove("headlineMinChars", "80: 31 znaków to sam nagłówek", 10, "ten sam tekst to już treść");
+  const zh = "公司宣布管理层发生重大变化。";
+  assert.match((await sent("公司甲", zh)).summary_zh, /tylko nagłówek/);
+  await set("headlineMinCharsZh", 5);
+  assert.ok(!(await sent("公司乙", zh)).summary_zh.includes("tylko nagłówek"));
+  await back("headlineMinCharsZh");
+  prove("headlineMinCharsZh", "30: 14 znaków to sam nagłówek", 5, "ten sam tekst to już treść");
+
+  const long = `${"a ".repeat(2000)}KONIEC-TEKSTU`;
+  const user = (bodies: any[]) => call(bodies, '"ocena"').messages[1].content as string;
+  const whole = user((await sent("Długi tekst", long)).bodies);
+  await set("inputChars", 1000);
+  const cut = user((await sent("Długi tekst", long)).bodies);
+  assert.ok(whole.length > 4000 && cut.length < 1300 && cut.includes("KONIEC-TEKSTU"));
+  prove("inputChars", `9000: model dostaje ${whole.length} znaków`, 1000, `dostaje ${cut.length} znaków`);
+  await set("inputTailChars", 0);
+  assert.ok(!user((await sent("Długi tekst", long)).bodies).includes("KONIEC-TEKSTU"));
+  await back("inputTailChars");
+  await back("inputChars");
+  prove("inputTailChars", "2000: koniec tekstu idzie do modelu", 0, "idzie sam początek");
+
+  const writes = (bodies: any[]) => bodies.filter((b) => b.messages[0].content.includes('"tytul"')).length;
+  assert.equal(writes((await sent("ZMYSLONA liczba")).bodies), 2);
+  await set("numberRepairs", 0);
+  assert.equal(writes((await sent("ZMYSLONA liczba")).bodies), 1);
+  await back("numberRepairs");
+  prove("numberRepairs", "1: piszemy drugi raz", 0, "od razu wstrzymane, bez drugiego wywołania");
+
+  // The summary after an absence.
+  const { writeCatchup } = await import("../backend/catchup.ts");
+  const from = new Date(Date.now() - 3600_000);
+  for (let i = 0; i < 6; i++) await published(`Sprawa do streszczenia ${i}`);
+  const catchup = async () => {
+    await sql`DELETE FROM pr_catchups`;
+    await sql`DELETE FROM receipts WHERE purpose = 'pr_podsumowanie'`;
+    fake.seen.length = 0;
+    await writeCatchup(from);
+    return fake.seen.at(-1);
+  };
+  const lines = (b: any) => (b.messages[1].content as string).split("\n").length;
+  const before = lines(await catchup());
+  await set("catchupItems", 3);
+  await set("catchupSingleSlots", 3);
+  await set("temp_podsumowanie", 0.5);
+  await set("len_podsumowanie", 1444);
+  const b = await catchup();
+  assert.equal(lines(b), 3);
+  assert.deepEqual([b.temperature, b.max_tokens ?? b.max_completion_tokens], [0.5, 1444]);
+  await set("catchupSingleSlots", 0);
+  await set("catchupItems", 12);
+  assert.ok(lines(await catchup()) > 3);
+  for (const k of ["catchupItems", "catchupSingleSlots", "temp_podsumowanie", "len_podsumowanie"]) await back(k);
+  prove("catchupItems", `12: model dostaje ${before} spraw`, 3, "dostaje 3");
+  prove("catchupSingleSlots", "4", 0, "sprawy z jednego źródła zajmują tylko wolne miejsca");
+  prove("temp_podsumowanie", "0,1", "0,5", "tyle dostaje model");
+  prove("len_podsumowanie", 900, 1444, "tyle dostaje model");
+  const slow = createServer((_req, _res) => { /* never answers */ });
+  await new Promise<void>((resolve) => slow.listen(0, "127.0.0.1", () => resolve()));
+  await set("catchupSeconds", 10);
+  await models.updateProvider(providerId, { baseUrl: `http://127.0.0.1:${(slow.address() as { port: number }).port}/v1`, key: "dobry-klucz-WXYZ" });
+  const t0 = Date.now();
+  await catchup();
+  assert.ok(Date.now() - t0 < 30_000);
+  const [row] = await sql<{ done: boolean; written: boolean }[]>`SELECT done, written FROM pr_catchups`;
+  assert.deepEqual({ ...row! }, { done: true, written: false });
+  slow.closeAllConnections();
+  slow.close();
+  await models.updateProvider(providerId, { baseUrl: base, key: "dobry-klucz-WXYZ" });
+  await back("catchupSeconds");
+  prove("catchupSeconds", "60 s", 10, "po 10 s bez odpowiedzi zostaje sama lista spraw");
+
+  // Collection and the count of days.
+  await sql`UPDATE sources SET last_ok_at = now() - interval '90 minutes' WHERE enabled`;
+  assert.equal((await news.collectionStatus(await settings())).stopped, false);
+  await set("stoppedAfterMinutes", 30);
+  await set("minIntervalMinutes", 10);
+  assert.equal((await news.collectionStatus(await settings())).stopped, true);
+  await back("stoppedAfterMinutes");
+  await back("minIntervalMinutes");
+  prove("stoppedAfterMinutes", "120 min: pobranie sprzed 90 min to nie przerwa", 30, "ekran mówi, że zbieranie stoi");
+  const gaps = async () => (await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM pr_events WHERE kind = 'przerwa'`)[0]!.n;
+  const watched = async () => {
+    await sql`INSERT INTO pr_state (key, value, updated_at) VALUES ('watch', '{"gap":false}', now() - interval '90 minutes')
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`;
+    await sql`UPDATE sources SET last_ok_at = now() WHERE enabled`;
+    const was = await gaps();
+    await ops.watch();
+    return (await gaps()) - was;
+  };
+  assert.equal(await watched(), 0);
+  await set("counterGapMinutes", 60);
+  assert.equal(await watched(), 1);
+  await back("counterGapMinutes");
+  prove("counterGapMinutes", "120 min: 90 min przerwy nie zeruje", 60, "licznik wyzerowany");
+
+  // Suggested addresses and the login.
+  process.env.PRESSROOM_GATE_SECRET = "gate-secret-0123456789abcdef";
+  const { gate, registerRoutes } = await import("../api/routes.ts");
+  const app = (await import("fastify")).default();
+  app.addHook("onRequest", gate);
+  registerRoutes(app);
+  await set("providerSuggestions", "Mój = http://moj.example/v1");
+  const screen = (await app.inject({ url: "/api/pressroom/models", headers: { "x-pressroom-gate": "gate-secret-0123456789abcdef" } })).json();
+  assert.deepEqual(screen.suggestions, [{ name: "Mój", baseUrl: "http://moj.example/v1" }]);
+  await app.close();
+  delete process.env.PRESSROOM_GATE_SECRET;
+  await back("providerSuggestions");
+  prove("providerSuggestions", "trzy podpowiedzi", "Mój = …", "ekran modeli pokazuje tę jedną");
+
+  await sql`DELETE FROM pr_owner`;
+  await sql`DELETE FROM pr_login_failures`;
+  const days = async () => Number((await sql<{ d: number }[]>`SELECT extract(epoch FROM max(expires_at) - now()) / 86400 AS d FROM pr_sessions`)[0]!.d);
+  await sql`DELETE FROM pr_sessions`;
+  await set("sessionDays", 2);
+  await auth.createOwner("bardzo-dlugie-haslo");
+  assert.ok(Math.round(await days()) === 2);
+  await back("sessionDays");
+  prove("sessionDays", "30 dni", 2, "logowanie wygasa po 2 dniach");
+  await set("loginMaxFailures", 3);
+  for (let i = 0; i < 3; i++) await assert.rejects(auth.login("zle-haslo-zle"), /nie zgadza/);
+  await assert.rejects(auth.login("bardzo-dlugie-haslo"), /Za dużo/);
+  prove("loginMaxFailures", "10", 3, "czwarta próba zablokowana");
+  await back("loginMaxFailures");
+  await set("loginMaxFailures", 3);
+  await sql`UPDATE pr_login_failures SET at = now() - interval '10 minutes'`;
+  await assert.rejects(auth.login("bardzo-dlugie-haslo"), /Za dużo/);
+  await set("loginLockMinutes", 5);
+  await auth.login("bardzo-dlugie-haslo");
+  await back("loginMaxFailures");
+  await back("loginLockMinutes");
+  prove("loginLockMinutes", "15 min: po 10 min nadal blokada", 5, "po 10 min można się zalogować");
+});
+
+// --- uwagi z pierwszego odbioru, dotąd sprawdzone tylko w kodzie ---
+
+test("a step whose outcome stayed unknown is taken up again (B3)", async () => {
+  const { resumeAfterRelease } = await import("@aihot/backend/jobs/content");
+  for (const purpose of ["pr_ocena", "pr_pisanie", "structure_article"]) {
+    const id = await article("Po przekroczeniu czasu");
+    await sql`UPDATE articles SET processing_state = 'failed' WHERE id = ${id}`;
+    await resumeAfterRelease({ purpose, subject: `article:${id}@1` }, sql);
+    const [row] = await sql<{ processing_state: string }[]>`SELECT processing_state FROM articles WHERE id = ${id}`;
+    assert.equal(row!.processing_state, "new", purpose);
+  }
+});
+
+test("a backlog processed on request shows up in the news (B5)", async () => {
+  const id = await article("Zaległa sprawa o kolei", 60);
+  await run(id);
+  await sql`UPDATE analyses SET created_at = now() - interval '2 hours' WHERE article_id = ${id}`;
+  const boundary = new Date(Date.now() - 3600_000);
+  await ops.allowBacklog();
+  await sql`UPDATE articles SET processing_attempt_tag = 'zalegle' WHERE id = ${id}`;
+  await analyze(id, { attemptTag: "zalegle" });
+  await publishArticle(id);
+  assert.ok((await news.since(boundary)).some((s) => s.key === `a${id}`));
+});
+
+test("a failing collection is not shown as a quiet day (B6)", async () => {
+  await sql`UPDATE sources SET last_ok_at = now() - interval '5 hours' WHERE enabled`;
+  assert.equal((await news.collectionStatus(await settings())).stopped, true);
+});
+
+test("a summary of nothing ends, and an interrupted one is written again (B7)", async () => {
+  const { writeCatchup, catchupFor } = await import("../backend/catchup.ts");
+  const from = new Date(Date.now() + 3600_000);
+  await writeCatchup(from, new Date(from.getTime() + 1000));
+  assert.deepEqual([(await catchupFor(from))!.done, (await catchupFor(from))!.items.length], [true, 0]);
+  await sql`UPDATE pr_catchups SET done = false, created_at = now() - interval '6 minutes' WHERE from_at = ${from}`;
+  await writeCatchup(from, new Date(from.getTime() + 1000));
+  assert.equal((await catchupFor(from))!.done, true);
+});
+
+test("a changed weight of a source works on new reports only (B10)", async () => {
+  const before = await published("Sprawa przed zmianą wagi");
+  await sql`UPDATE sources SET tier = 'T1' WHERE id = 's1'`;
+  const after = await published("Sprawa po zmianie wagi");
+  assert.notEqual((await news.storyDetail(`a${before}`)).story.badge, "Źródło pierwotne");
+  assert.equal((await news.storyDetail(`a${after}`)).story.badge, "Źródło pierwotne");
+  await sql`UPDATE sources SET tier = 'T2' WHERE id = 's1'`;
+});
+
+test("every setting of the panel has its proof here", () => {
+  assert.deepEqual(SETTINGS.map((s) => s.key).filter((k) => !tested.has(k)), []);
+});
+

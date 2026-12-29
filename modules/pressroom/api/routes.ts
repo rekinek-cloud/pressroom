@@ -59,9 +59,10 @@ function passwordLogin() {
   if (gateSecret()) throw new UserError("Tutaj loguje się w oknie przeglądarki.");
 }
 
-function setSession(reply: FastifyReply, token: string | null) {
+async function setSession(reply: FastifyReply, token: string | null) {
+  const days = Number((await settings()).sessionDays);
   const secure = config.siteUrl.startsWith("https:") ? "; Secure" : "";
-  reply.header("Set-Cookie", `${COOKIE}=${token ?? ""}; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=${token ? auth.SESSION_DAYS * 86400 : 0}`);
+  reply.header("Set-Cookie", `${COOKIE}=${token ?? ""}; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=${token ? days * 86400 : 0}`);
 }
 
 const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
@@ -77,7 +78,7 @@ export async function banner() {
   const chosen = await models.activities();
   const list = await models.providers();
   const priced = await models.prices();
-  const needed = ["ocena", "pisanie", "porzadkowanie"] as const;
+  const needed = ["ocena", "pisanie", "porzadkowanie", "laczenie", "podobienstwo"] as const;
   const missingPrice = [...new Set(Object.values(chosen).filter((c) => !priced.some((p) => p.provider_id === c!.providerId && p.model === c!.model)).map((c) => c!.model))];
   const used = await totals(String(cfg.timezone));
   const day = await dailyLimit(cfg);
@@ -116,19 +117,15 @@ async function newsScreen(seen: boolean) {
 }
 
 async function modelsScreen() {
-  let shared = false;
-  try { shared = (await fetch("http://litellm:4000/health/liveliness", { signal: AbortSignal.timeout(2000) })).ok; }
-  catch { /* not on this server */ }
   return {
     providers: (await models.providers()).map(({ key_enc, ...p }) => ({ ...p, hasKey: !!key_enc })),
     activities: ACTIVITIES.map((a) => ({ ...a })),
     chosen: await models.activities(),
     prices: await models.prices(),
-    suggestions: [
-      ...(shared ? [{ name: "LiteLLM (wspólny na tym serwerze)", baseUrl: "http://litellm:4000/v1" }] : []),
-      { name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1" },
-      { name: "OpenAI", baseUrl: "https://api.openai.com/v1" },
-    ],
+    suggestions: String((await settings()).providerSuggestions).split("\n").map((line) => {
+      const at = line.indexOf("=");
+      return { name: line.slice(0, at).trim(), baseUrl: line.slice(at + 1).trim() };
+    }).filter((s) => s.name && s.baseUrl),
   };
 }
 
@@ -168,10 +165,10 @@ export function registerRoutes(app: FastifyInstance): void {
   };
 
   route("GET", "/session", async ({ req }) => ({ proxy: !!gateSecret(), hasOwner: !!gateSecret() || await auth.hasOwner(), loggedIn: await loggedIn(req) }));
-  route("POST", "/setup", async ({ body, reply }) => { passwordLogin(); setSession(reply, await auth.createOwner(String(body.password ?? ""))); });
-  route("POST", "/login", async ({ body, reply }) => { passwordLogin(); setSession(reply, await auth.login(String(body.password ?? ""))); });
-  route("POST", "/logout", async ({ req, reply }) => { await auth.endSession(sessionOf(req)); setSession(reply, null); });
-  route("POST", "/password", async ({ body, reply }) => { passwordLogin(); setSession(reply, await auth.changePassword(String(body.current ?? ""), String(body.next ?? ""))); });
+  route("POST", "/setup", async ({ body, reply }) => { passwordLogin(); await setSession(reply, await auth.createOwner(String(body.password ?? ""))); });
+  route("POST", "/login", async ({ body, reply }) => { passwordLogin(); await setSession(reply, await auth.login(String(body.password ?? ""))); });
+  route("POST", "/logout", async ({ req, reply }) => { await auth.endSession(sessionOf(req)); await setSession(reply, null); });
+  route("POST", "/password", async ({ body, reply }) => { passwordLogin(); await setSession(reply, await auth.changePassword(String(body.current ?? ""), String(body.next ?? ""))); });
 
   route("GET", "/banner", banner);
   route("GET", "/news", ({ query }) => newsScreen(query.tlo !== "1"));
@@ -197,6 +194,8 @@ export function registerRoutes(app: FastifyInstance): void {
   route("DELETE", "/settings/:key", async ({ params }) => { await resetSetting(params.key); await settingChanged(params.key); });
 
   route("GET", "/models", modelsScreen);
+  route("POST", "/models/simple", ({ body }) => models.saveSimple({ providerId: body.providerId ? id(body.providerId) : null,
+    name: String(body.name ?? ""), baseUrl: String(body.baseUrl ?? ""), key: String(body.key ?? ""), textModel: String(body.textModel ?? ""), embedModel: String(body.embedModel ?? "") }));
   route("POST", "/providers", async ({ body }) => {
     const providerId = await models.addProvider({ name: String(body.name ?? ""), baseUrl: String(body.baseUrl ?? ""), key: String(body.key ?? "") });
     return { id: providerId, check: await models.checkProvider(providerId) };

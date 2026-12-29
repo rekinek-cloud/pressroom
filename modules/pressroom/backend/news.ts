@@ -70,13 +70,24 @@ export function why(s: { followed: boolean; lowered: boolean; update: boolean; s
   let text = `${newsrooms}, a sprawa ma ${age}. Ocena ważności: ${s.score} na 100.`;
   if (s.primary) text += " Mamy informację prosto od źródła.";
   if (s.update) text += " Wraca, bo pojawiły się nowe fakty.";
-  if (s.followed) text = `Śledzisz tę sprawę, więc jest na górze. ${text}`;
+  if (s.followed) {
+    text = s.update && !s.lowered ? `Śledzisz tę sprawę i są w niej nowe fakty, więc jest na górze. ${text}`
+      : `Śledzisz tę sprawę. ${s.lowered ? "" : "Wróci na górę, gdy pojawią się nowe fakty. "}${text}`;
+  }
   if (s.lowered) text = `Wybrano „Mniej takich”, więc jest niżej. ${text}`;
   return text;
 }
 
+/**
+ * „Śledź” and „Zapisz” are pinned to a report (pr_marks.key is its id), whose story is worked out when read: joining,
+ * merging and separating cannot lose them.
+ */
 async function marks() {
-  const rows = await sql<{ kind: string; key: string }[]>`SELECT kind, key FROM pr_marks`;
+  const rows = await sql<{ kind: string; key: string }[]>`
+    SELECT kind, key FROM pr_marks WHERE kind IN ('less_source', 'less_topic')
+    UNION ALL
+    SELECT m.kind, coalesce('s' || p.story_id, 'a' || p.article_id) FROM pr_marks m JOIN publications p ON p.article_id = m.key
+    WHERE m.kind IN ('follow', 'save')`;
   const of = (kind: string) => new Set(rows.filter((r) => r.kind === kind).map((r) => r.key));
   return { follow: of("follow"), save: of("save"), lessSource: of("less_source"), lessTopic: of("less_topic") };
 }
@@ -116,13 +127,18 @@ const rank = (a: Story, b: Story) =>
   Number(b.followed && b.update) - Number(a.followed && a.update) || Number(a.lowered) - Number(b.lowered)
   || b.sources - a.sources || b.score - a.score || b.at.getTime() - a.at.getTime();
 
-/** The short list (with its limited room for single-source stories) and everything else, lowest last. */
+/**
+ * The short list and everything else, lowest last. Single-source stories have limited room only against stories of
+ * several newsrooms; places those leave empty go to the highest rated of the rest.
+ */
 export function split(all: (Story & { ad?: boolean })[], cfg: Settings): { short: Story[]; rest: Story[] } {
   const size = Number(cfg.shortListSize);
   const fit = all.filter((s) => !s.ad && !s.lowered).sort(rank);
   const singles = fit.filter((s) => s.sources === 1 && (s.score >= Number(cfg.singleSourceMinScore) || s.followed)).slice(0, Math.min(size, Number(cfg.singleSourceSlots)));
-  const many = fit.filter((s) => s.sources > 1).slice(0, size - singles.length);
-  const short = [...many, ...singles].sort(rank);
+  const picked = [...fit.filter((s) => s.sources > 1).slice(0, size - singles.length), ...singles];
+  const taken = new Set(picked);
+  const fill = fit.filter((s) => !taken.has(s)).sort((a, b) => b.score - a.score || b.at.getTime() - a.at.getTime()).slice(0, size - picked.length);
+  const short = [...picked, ...fill].sort(rank);
   const chosen = new Set(short.map((s) => s.key));
   const rest = all.filter((s) => !chosen.has(s.key)).sort((a, b) => Number(!!a.ad) - Number(!!b.ad) || rank(a, b));
   return { short, rest };
@@ -181,12 +197,23 @@ export async function undoReviewed(): Promise<void> {
 
 export async function collectionStatus(cfg: Settings) {
   const [row] = await sql<{ at: Date | null }[]>`SELECT max(last_ok_at) AS at FROM sources WHERE enabled`;
-  const limit = Math.max(2 * 3600_000, 3 * Number(cfg.minIntervalMinutes) * 60_000);
+  const limit = Math.max(Number(cfg.stoppedAfterMinutes), 3 * Number(cfg.minIntervalMinutes)) * 60_000;
   return { last: row!.at, stopped: !row!.at || Date.now() - row!.at.getTime() > limit };
 }
 
-export async function storyDetail(key: string) {
+/** The key a story has now: a lone report may have joined one since the screen was drawn, or stories were merged. */
+async function currentKey(key: string): Promise<string> {
   if (!/^(s\d+|a[\w-]+)$/.test(key)) throw new UserError("Nie ma takiej sprawy.");
+  if (key.startsWith("a")) {
+    const [p] = await sql<{ story_id: number | null }[]>`SELECT story_id FROM publications WHERE article_id = ${key.slice(1)}`;
+    return p?.story_id ? `s${p.story_id}` : key;
+  }
+  const [s] = await sql<{ id: number }[]>`SELECT merged_into AS id FROM stories WHERE id = ${Number(key.slice(1))} AND merged_into IS NOT NULL`;
+  return s ? currentKey(`s${s.id}`) : key;
+}
+
+export async function storyDetail(asked: string) {
+  const key = await currentKey(asked);
   const rows = await items(ofKeys([key]), false);
   if (!rows.length) throw new UserError("Nie ma takiej sprawy.");
   const [story] = await stories(rows, null);
@@ -217,7 +244,9 @@ export async function archive(q: string, from: string, to: string) {
 }
 
 export async function marked(kind: "follow" | "save"): Promise<Story[]> {
-  const rows = await sql<{ key: string }[]>`SELECT key FROM pr_marks WHERE kind = ${kind} ORDER BY created_at DESC LIMIT 200`;
+  const rows = await sql<{ key: string }[]>`
+    SELECT coalesce('s' || p.story_id, 'a' || p.article_id) AS key FROM pr_marks m JOIN publications p ON p.article_id = m.key
+    WHERE m.kind = ${kind} ORDER BY m.created_at DESC LIMIT 200`;
   if (!rows.length) return [];
   const list = await stories(await items(ofKeys(rows.map((r) => r.key)), false), null);
   return list.sort((a, b) => b.at.getTime() - a.at.getTime());
@@ -225,8 +254,15 @@ export async function marked(kind: "follow" | "save"): Promise<Story[]> {
 
 export async function mark(kind: string, key: string, on: boolean, label = ""): Promise<void> {
   if (!["follow", "save", "less_source", "less_topic"].includes(kind) || !key) throw new UserError("Nie da się tego zaznaczyć.");
-  if (on) await sql`INSERT INTO pr_marks (kind, key, label) VALUES (${kind}, ${key}, ${label.slice(0, 200)}) ON CONFLICT DO NOTHING`;
-  else await sql`DELETE FROM pr_marks WHERE kind = ${kind} AND key = ${key}`;
+  let pinned = [key];
+  if (kind === "follow" || kind === "save") {
+    const rows = await items(ofKeys([await currentKey(key)]), false);
+    if (!rows.length) throw new UserError("Nie ma takiej sprawy.");
+    // On: the report the card is told by. Off: whatever in this story carries the mark.
+    pinned = on ? [lead(rows).article_id] : rows.map((r) => r.article_id);
+  }
+  if (on) await sql`INSERT INTO pr_marks (kind, key, label) VALUES (${kind}, ${pinned[0]!}, ${label.slice(0, 200)}) ON CONFLICT DO NOTHING`;
+  else await sql`DELETE FROM pr_marks WHERE kind = ${kind} AND key = ANY(${pinned}::text[])`;
 }
 
 export const lessList = () => sql<{ kind: string; key: string; label: string }[]>`

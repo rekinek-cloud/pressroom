@@ -6,6 +6,7 @@ import { setDefaultUtcOffset } from "@aihot/backend/sources/dates";
 import { ACTIVITIES, type Activity } from "../shared/settings.ts";
 import { decrypt, encrypt } from "./secrets.ts";
 import { settings, UserError } from "./settings.ts";
+import { applyTuning } from "./tuning.ts";
 
 export interface Provider {
   id: number;
@@ -48,6 +49,7 @@ const ENGINE_ENV: Partial<Record<Activity, string[]>> = {
 export async function applyModels(): Promise<void> {
   const [list, chosen, cfg] = await Promise.all([providers(), activities(), settings()]);
   setDefaultUtcOffset(String(cfg.sourceUtcOffset));
+  applyTuning(cfg);
   for (const { key } of ACTIVITIES) {
     const pick = chosen[key];
     const p = pick && list.find((x) => x.id === pick.providerId);
@@ -105,6 +107,8 @@ export async function updateProvider(id: number, input: { name?: string; baseUrl
   const [p] = await sql<Provider[]>`SELECT * FROM pr_providers WHERE id = ${id} AND NOT deleted`;
   if (!p) throw new UserError("Nie ma takiego dostawcy.");
   const key = input.key?.trim();
+  // A stored key never goes to an address it was not given for.
+  if (p.key_enc && input.baseUrl && cleanUrl(input.baseUrl) !== p.base_url && !key) throw new UserError("Zmiana adresu wymaga ponownego wpisania klucza.");
   await sql`UPDATE pr_providers SET name = ${input.name?.trim() || p.name}, base_url = ${input.baseUrl ? cleanUrl(input.baseUrl) : p.base_url},
     key_enc = ${key ? encrypt(key) : p.key_enc}, last4 = ${key ? key.slice(-4) : p.last4}, rev = rev + 1, status = 'niesprawdzony' WHERE id = ${id}`;
   await applyModels();
@@ -213,4 +217,18 @@ export async function savePrice(providerId: number, model: string, input: unknow
   await sql`INSERT INTO pr_prices (provider_id, model, input_usd, output_usd, source) VALUES (${providerId}, ${model}, ${i}, ${o}, 'reczna')
     ON CONFLICT (provider_id, model) DO UPDATE SET input_usd = EXCLUDED.input_usd, output_usd = EXCLUDED.output_usd, source = 'reczna'`;
   await wakeWaiting();
+}
+
+/** The models screen in one step: a provider (known or new), one model for texts and one for likeness of content. */
+export async function saveSimple(input: { providerId?: number | null; name?: string; baseUrl?: string; key?: string; textModel?: string; embedModel?: string }): Promise<CheckResult & { id: number }> {
+  const id = input.providerId || await addProvider({ name: input.name ?? "", baseUrl: input.baseUrl ?? "", key: input.key ?? "" });
+  // The list and the prices first, so the chosen models have a price at once.
+  await checkProvider(id);
+  const text = input.textModel?.trim();
+  const embed = input.embedModel?.trim();
+  for (const { key } of ACTIVITIES) {
+    const model = key === "podobienstwo" ? embed : text;
+    if (model) await chooseModel(key, id, model);
+  }
+  return { id, ...(await checkProvider(id)) };
 }

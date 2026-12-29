@@ -15,6 +15,7 @@ export class UserError extends Error {}
 
 function check(def: SettingDef, raw: unknown): number | string | boolean {
   if (def.type === "number") {
+    if (String(raw).trim() === "") throw new UserError(`„${def.label}”: wpisz liczbę.`);
     const n = typeof raw === "number" ? raw : Number(String(raw).replace(",", "."));
     if (!Number.isFinite(n)) throw new UserError(`„${def.label}”: wpisz liczbę.`);
     if (def.min !== undefined && n < def.min) throw new UserError(`„${def.label}”: najmniej ${def.min}.`);
@@ -30,6 +31,8 @@ function check(def: SettingDef, raw: unknown): number | string | boolean {
     catch { throw new UserError("Nie znamy takiej strefy czasowej. Przykład: Europe/Warsaw."); }
   }
   if (def.key === "sourceUtcOffset" && !/^[+-](0\d|1[0-4]):[0-5]\d$/.test(text)) throw new UserError("Wpisz przesunięcie w postaci +01:00.");
+  if (def.key === "retryMinutes" && !/^\d{1,4}(\s*,\s*\d{1,4}){0,19}$/.test(text)) throw new UserError("Wpisz liczby minut po przecinku, np. 5, 10, 20.");
+  if (def.key === "providerSuggestions" && !text.split("\n").every((line) => !line.trim() || /^[^=]+=\s*https?:\/\/\S+\s*$/.test(line))) throw new UserError("W każdym wierszu: nazwa = adres zaczynający się od http.");
   if (def.key === "rsshubUrl" && !/^https?:\/\/[^\s]+$/.test(text)) throw new UserError("Wpisz adres zaczynający się od http.");
   return text;
 }

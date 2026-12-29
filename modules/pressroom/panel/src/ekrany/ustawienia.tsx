@@ -39,28 +39,45 @@ interface Def {
   max?: number;
   unit?: string;
   choices?: { value: string; label: string }[];
+  advanced?: boolean;
 }
 
 function Ogolne() {
   const { dane, blad, odswiez } = useDane<{ sections: Record<string, string>; defs: Def[]; values: Record<string, unknown> }>("/settings");
   if (!dane) return <Czekam blad={blad} />;
   ustawStrefe(String(dane.values.timezone));
+  const grupy = (zaawansowane: boolean) => Object.entries(dane.sections).map(([klucz, nazwa]) => {
+    const defs = dane.defs.filter((d) => d.section === klucz && !!d.advanced === zaawansowane);
+    return defs.length ? (
+      <section key={klucz} className="flex flex-col gap-3">
+        <Naglowek>{nazwa}</Naglowek>
+        {defs.map((d) => <Ustawienie key={`${d.key}:${String(dane.values[d.key])}`} d={d} wartosc={dane.values[d.key]} odswiez={odswiez} />)}
+      </section>
+    ) : null;
+  });
   return (
     <>
-      {Object.entries(dane.sections).map(([klucz, nazwa]) => (
-        <section key={klucz} className="flex flex-col gap-3">
-          <Naglowek>{nazwa}</Naglowek>
-          {dane.defs.filter((d) => d.section === klucz).map((d) => (
-            <Ustawienie key={`${d.key}:${String(dane.values[d.key])}`} d={d} wartosc={dane.values[d.key]} odswiez={odswiez} />
-          ))}
-        </section>
-      ))}
+      {grupy(false)}
+      <Zwijane tytul="Zaawansowane">{grupy(true)}</Zwijane>
     </>
   );
 }
 
+/** A folded group; its content is drawn only when opened. */
+function Zwijane({ tytul, children }: { tytul: string; children: React.ReactNode }) {
+  const [otwarte, ustawOtwarte] = useState(false);
+  return (
+    <section className="flex flex-col gap-3">
+      <Przycisk wariant="drugorzedny" className="self-start" aria-expanded={otwarte} onClick={() => ustawOtwarte(!otwarte)}>{otwarte ? `Zwiń: ${tytul}` : tytul}</Przycisk>
+      {otwarte ? children : null}
+    </section>
+  );
+}
+
+const liczba = (v: unknown) => String(v).replace(".", ",");
+
 const pokaz = (d: Def, v: unknown) =>
-  d.type === "bool" ? (v ? "włączone" : "wyłączone") : d.choices?.find((c) => c.value === v)?.label ?? `${String(v)}${d.unit ? ` ${d.unit}` : ""}`;
+  d.type === "bool" ? (v ? "włączone" : "wyłączone") : d.choices?.find((c) => c.value === v)?.label ?? `${d.type === "number" ? liczba(v) : String(v)}${d.unit ? ` ${d.unit}` : ""}`;
 
 function Ustawienie({ d, wartosc, odswiez }: { d: Def; wartosc: unknown; odswiez: () => Promise<void> }) {
   const [zapisane, ustawZapisane] = useState(false);
@@ -85,8 +102,8 @@ function Ustawienie({ d, wartosc, odswiez }: { d: Def; wartosc: unknown; odswiez
         >
           {d.type === "bool" ? <Pole typ="przelacznik" name="v" etykieta={etykieta} podpowiedz={podpowiedz} defaultChecked={!!wartosc} />
             : d.type === "choice" ? <Pole typ="wybor" name="v" etykieta={etykieta} podpowiedz={podpowiedz} defaultValue={String(wartosc)} opcje={d.choices!.map((c) => ({ wartosc: c.value, etykieta: c.label }))} />
-            : d.type === "number" ? <Pole typ="tekst" name="v" inputMode="decimal" etykieta={etykieta} podpowiedz={podpowiedz} defaultValue={String(wartosc)} />
-            : d.key === "topics" ? <Pole typ="wielowierszowe" name="v" etykieta={etykieta} podpowiedz={podpowiedz} defaultValue={String(wartosc)} />
+            : d.type === "number" ? <Pole typ="tekst" name="v" inputMode="decimal" etykieta={etykieta} podpowiedz={podpowiedz} defaultValue={liczba(wartosc)} />
+            : d.key === "topics" || d.key === "providerSuggestions" ? <Pole typ="wielowierszowe" name="v" etykieta={etykieta} podpowiedz={podpowiedz} defaultValue={String(wartosc)} />
             : <Pole typ="tekst" name="v" etykieta={etykieta} podpowiedz={podpowiedz} defaultValue={String(wartosc)} />}
         </Formularz>
         {zapisane ? <p className="text-sm text-muted-foreground" role="status">Zapisane.</p> : null}
@@ -122,45 +139,108 @@ const STANY: Record<string, string> = {
   niesprawdzony: "Jeszcze niesprawdzony.",
 };
 
+const TEKSTOWE = ["ocena", "pisanie", "porzadkowanie", "laczenie"];
+const cena6 = (v: number) => new Intl.NumberFormat("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(Number(v));
+const cenaModelu = (dane: DaneModeli, dostawca: string, model: string) => dane.prices.find((c) => String(c.provider_id) === dostawca && c.model === model);
+
 function Modele() {
   const { dane, blad, odswiez } = useDane<DaneModeli>("/models");
-  const [nazwa, ustawNazwe] = useState("");
-  const [adres, ustawAdres] = useState("");
   if (!dane) return <Czekam blad={blad} />;
+  const wybor = TEKSTOWE.map((k) => dane.chosen[k]);
+  const brakLaczenia = dane.providers.length && (!dane.chosen.laczenie || !dane.chosen.podobienstwo);
   return (
     <>
-      <Naglowek>Dostawcy modeli</Naglowek>
-      {!dane.providers.length ? <p className="text-muted-foreground">Dodaj dostawcę, czyli adres usługi z modelami i klucz do niej.</p> : null}
+      <Naglowek>Modele</Naglowek>
+      {brakLaczenia ? (
+        <Komunikat rodzaj="uwaga">Brak modelu do łączenia w sprawy lub do podobieństwa treści. Sprawy nie będą łączone, dopóki ich nie wybierzesz.</Komunikat>
+      ) : null}
+      <Wszystko key={JSON.stringify([dane.chosen, dane.providers.map((p) => [p.id, p.status, p.models.length]), wybor])} dane={dane} odswiez={odswiez} />
+      {dane.providers.length ? <Naglowek>Dostawcy</Naglowek> : null}
       {dane.providers.map((p) => <KartaDostawcy key={p.id} p={p} odswiez={odswiez} />)}
-      <Card className="py-4">
-        <CardContent className="flex flex-col gap-3 px-4">
-          <h3 className="[font-weight:var(--pismo-h3-waga)]">Nowy dostawca</h3>
+      <Zwijane tytul="Ustaw osobno">
+        <p className="text-sm text-muted-foreground">Osobny model dla każdej czynności. Ceny są w dolarach za milion tokenów (kawałków tekstu). Model bez ceny nie pracuje.</p>
+        {dane.activities.map((a) => <Czynnosc key={`${a.key}:${dane.chosen[a.key]?.providerId}:${dane.chosen[a.key]?.model}`} a={a} dane={dane} odswiez={odswiez} />)}
+      </Zwijane>
+    </>
+  );
+}
+
+/** Provider, one model for texts, one for likeness of content, one button. */
+function Wszystko({ dane, odswiez }: { dane: DaneModeli; odswiez: () => Promise<void> }) {
+  const wybor = TEKSTOWE.map((k) => dane.chosen[k]);
+  const wspolny = wybor.every((w) => w && w.providerId === wybor[0]?.providerId && w.model === wybor[0]?.model) ? wybor[0]! : null;
+  const podobny = dane.chosen.podobienstwo;
+  const poczatkowy = String(wspolny?.providerId ?? podobny?.providerId ?? dane.providers[0]?.id ?? "nowy");
+  const [dostawca, ustawDostawce] = useState(poczatkowy);
+  const [nazwa, ustawNazwe] = useState("");
+  const [adres, ustawAdres] = useState("");
+  const [tekst, ustawTekst] = useState(wspolny?.model ?? "");
+  const [podobienstwo, ustawPodobienstwo] = useState(podobny?.model ?? "");
+  const [wynik, ustawWynik] = useState<{ status: string; message: string } | null>(null);
+  const p = dane.providers.find((x) => String(x.id) === dostawca);
+  const nowy = dostawca === "nowy";
+  const poleModelu = (etykieta: string, wartosc: string, ustaw: (v: string) => void) => p?.models.length ? (
+    <Pole typ="wybor" etykieta={etykieta} value={wartosc} onChange={(e) => ustaw(e.target.value)} pusta="Bez zmian"
+      opcje={[...new Set([...p.models, ...(wartosc ? [wartosc] : [])])].map((m) => ({ wartosc: m, etykieta: m }))} />
+  ) : (
+    <Pole typ="tekst" etykieta={`${etykieta} (wpisz nazwę)`} defaultValue={wartosc} onBlur={(e) => ustaw(e.target.value.trim())} />
+  );
+  const ceny = [...new Set([tekst, podobienstwo].filter(Boolean))].map((model) => ({ model, cena: cenaModelu(dane, dostawca, model) }));
+  return (
+    <Card className="py-4">
+      <CardContent className="flex flex-col gap-3 px-4">
+        {wynik ? <Komunikat rodzaj={wynik.status === "dziala" ? "dobrze" : "blad"}>{wynik.message}</Komunikat> : null}
+        {wybor.some(Boolean) && !wspolny ? <p className="text-sm text-muted-foreground">Czynności mają różne modele, ustawione osobno. Wybór modelu do tekstów zastąpi je wszystkie.</p> : null}
+        {nowy ? (
           <div className="flex flex-wrap gap-2">
             {dane.suggestions.map((s) => (
               <Przycisk key={s.baseUrl} rozmiar="maly" wariant="drugorzedny" onClick={() => { ustawNazwe(s.name.split(" ")[0]!); ustawAdres(s.baseUrl); }}>{s.name}</Przycisk>
             ))}
           </div>
-          <Formularz
-            etykieta="Nowy dostawca"
-            napisZapisz="Dodaj i sprawdź"
-            napisZapisuje="Sprawdzam…"
-            onZapisz={async (f) => {
-              await api("POST", "/providers", { name: nazwa, baseUrl: adres, key: f.get("key") });
-              ustawNazwe("");
-              ustawAdres("");
-              await odswiez();
-            }}
-          >
-            <Pole typ="tekst" etykieta="Nazwa" value={nazwa} onChange={(e) => ustawNazwe(e.target.value)} />
-            <Pole typ="tekst" etykieta="Adres" inputMode="url" value={adres} onChange={(e) => ustawAdres(e.target.value)} />
-            <Pole key={dane.providers.length} typ="haslo" name="key" etykieta="Klucz" autoComplete="off" podpowiedz="Zapisujemy go zaszyfrowany. Potem widać tylko 4 ostatnie znaki." />
-          </Formularz>
-        </CardContent>
-      </Card>
-      <Naglowek>Model dla każdej czynności</Naglowek>
-      <p className="text-sm text-muted-foreground">Ceny są w dolarach za milion tokenów (kawałków tekstu) — takie podają dostawcy. Model bez ceny nie pracuje.</p>
-      {dane.activities.map((a) => <Czynnosc key={`${a.key}:${dane.chosen[a.key]?.providerId}:${dane.chosen[a.key]?.model}`} a={a} dane={dane} odswiez={odswiez} />)}
-    </>
+        ) : null}
+        <Formularz
+          etykieta="Modele"
+          napisZapisz="Zapisz i sprawdź"
+          napisZapisuje="Sprawdzam…"
+          onZapisz={async (f) => {
+            ustawWynik(null);
+            for (const [i, c] of ceny.entries()) {
+              const we = String(f.get(`we${i}`) ?? "");
+              const wy = String(f.get(`wy${i}`) ?? "");
+              if (!nowy && (we || wy)) await api("PUT", "/prices", { providerId: dostawca, model: c.model, input: we, output: wy });
+            }
+            const r = await api<{ status: string; message: string }>("POST", "/models/simple", {
+              providerId: nowy ? null : dostawca, name: nazwa, baseUrl: adres, key: f.get("key") ?? "", textModel: tekst, embedModel: podobienstwo,
+            });
+            ustawWynik(r);
+            await odswiez();
+          }}
+        >
+          <Pole typ="wybor" etykieta="Dostawca" value={dostawca} onChange={(e) => { ustawDostawce(e.target.value); ustawTekst(""); ustawPodobienstwo(""); }}
+            opcje={[...dane.providers.map((x) => ({ wartosc: String(x.id), etykieta: x.name })), { wartosc: "nowy", etykieta: "Nowy dostawca…" }]} />
+          {nowy ? (
+            <>
+              <Pole typ="tekst" name="providerName" etykieta="Nazwa" value={nazwa} onChange={(e) => ustawNazwe(e.target.value)} />
+              <Pole typ="tekst" name="providerAddress" etykieta="Adres" inputMode="url" value={adres} onChange={(e) => ustawAdres(e.target.value)} />
+              <Pole typ="haslo" name="key" etykieta="Klucz" autoComplete="off" podpowiedz="Zapisujemy go zaszyfrowany. Po zapisaniu wybierzesz modele z listy." />
+            </>
+          ) : (
+            <>
+              {poleModelu("Model do tekstów", tekst, ustawTekst)}
+              {poleModelu("Model podobieństwa treści", podobienstwo, ustawPodobienstwo)}
+              {ceny.map((c, i) => c.cena && c.cena.source === "dostawca" ? (
+                <p key={c.model} className="text-sm text-muted-foreground">{c.model}: {cena6(c.cena.input_usd)} za wejście i {cena6(c.cena.output_usd)} za wyjście (USD za milion tokenów).</p>
+              ) : (
+                <div key={c.model} className="grid gap-2 sm:grid-cols-2">
+                  <Pole typ="tekst" name={`we${i}`} inputMode="decimal" etykieta={`${c.model}: cena wejścia (USD za milion)`} defaultValue={c.cena ? cena6(c.cena.input_usd) : ""} />
+                  <Pole typ="tekst" name={`wy${i}`} inputMode="decimal" etykieta={`${c.model}: cena wyjścia (USD za milion)`} defaultValue={c.cena ? cena6(c.cena.output_usd) : ""} />
+                </div>
+              ))}
+            </>
+          )}
+        </Formularz>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -243,9 +323,14 @@ function Czynnosc({ a, dane, odswiez }: { a: { key: string; label: string }; dan
           ) : (
             <Pole typ="tekst" etykieta="Model (wpisz nazwę)" defaultValue={model} onBlur={(e) => ustawModel(e.target.value.trim())} />
           )}
-          <Pole typ="tekst" name="input" inputMode="decimal" etykieta="Cena wejścia (USD za milion)" defaultValue={cena ? String(cena.input_usd) : ""}
-            podpowiedz={cena ? (cena.source === "dostawca" ? "Cena podana przez dostawcę. Możesz ją poprawić." : "Cena wpisana ręcznie.") : "Dostawca jej nie podał."} />
-          <Pole typ="tekst" name="output" inputMode="decimal" etykieta="Cena wyjścia (USD za milion)" defaultValue={cena ? String(cena.output_usd) : ""} />
+          {cena?.source === "dostawca" ? (
+            <p className="text-sm text-muted-foreground">Cena od dostawcy: {cena6(cena.input_usd)} za wejście, {cena6(cena.output_usd)} za wyjście (USD za milion).</p>
+          ) : model ? (
+            <>
+              <Pole typ="tekst" name="input" inputMode="decimal" etykieta="Cena wejścia (USD za milion)" defaultValue={cena ? cena6(cena.input_usd) : ""} podpowiedz={cena ? "Cena wpisana ręcznie." : "Dostawca jej nie podał."} />
+              <Pole typ="tekst" name="output" inputMode="decimal" etykieta="Cena wyjścia (USD za milion)" defaultValue={cena ? cena6(cena.output_usd) : ""} />
+            </>
+          ) : null}
         </Formularz>
         {zapisane ? <p className="text-sm text-muted-foreground" role="status">Zapisane.</p> : null}
       </CardContent>

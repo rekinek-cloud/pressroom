@@ -35,19 +35,25 @@ function sourceText(a: AnalyzeInputArticle): string {
   return [a.title, a.bodyText ?? a.excerpt ?? "", a.xPost?.text ?? "", a.xPost?.quoted?.text ?? ""].join("\n");
 }
 
-export function headlineOnly(a: AnalyzeInputArticle): boolean {
+export function headlineOnly(a: AnalyzeInputArticle, cfg: Settings): boolean {
   if (a.xPost) return false;
   const rest = (a.bodyText ?? a.excerpt ?? "").replace(a.title, "").replace(/\s+/g, " ").trim();
   // A Chinese sentence says as much in a third of the characters.
-  return rest.length < (/\p{Script=Han}/u.test(rest) ? 30 : 80);
+  return rest.length < Number(/\p{Script=Han}/u.test(rest) ? cfg.headlineMinCharsZh : cfg.headlineMinChars);
 }
 
-function material(a: AnalyzeInputArticle): string {
+export function shorten(body: string, cfg: Settings): string {
+  const max = Number(cfg.inputChars);
+  const tail = Math.min(Number(cfg.inputTailChars), max);
+  return body.length > max ? `${body.slice(0, max - tail)}\n[…]\n${tail ? body.slice(-tail) : ""}` : body;
+}
+
+function material(a: AnalyzeInputArticle, cfg: Settings): string {
   const lines = [`Źródło: ${a.source.name}${a.source.tier === "T1" ? " (źródło pierwotne)" : ""}`];
   if (a.publishedAt) lines.push(`Opublikowano: ${a.publishedAt.toISOString().slice(0, 16)}Z`);
   lines.push("<material>", `Nagłówek: ${a.title}`);
   const body = a.xPost ? String(a.xPost.text ?? "") : (a.bodyText ?? a.excerpt ?? "");
-  lines.push(headlineOnly(a) ? "(znany jest tylko nagłówek)" : `Treść:\n${body.length > 9000 ? `${body.slice(0, 7000)}\n[…]\n${body.slice(-2000)}` : body}`);
+  lines.push(headlineOnly(a, cfg) ? "(znany jest tylko nagłówek)" : `Treść:\n${shorten(body, cfg)}`);
   lines.push("</material>");
   return lines.join("\n");
 }
@@ -65,7 +71,8 @@ interface Call<S extends z.ZodType> {
   name: PromptName;
   schema: S;
   user: string;
-  maxTokens: number;
+  /** Which pair of settings (temp_*, len_*) the call uses. */
+  limits: "ocena" | "pisanie" | "tytul" | "porzadkowanie";
   tag?: string;
 }
 
@@ -80,8 +87,8 @@ async function ask<S extends z.ZodType>(a: AnalyzeInputArticle, cfg: Settings, r
     system: p.text.replaceAll("{jezyk}", String(cfg.language)).replaceAll("{tematy}", topicsOf(cfg).join(", ")),
     user: call.user,
     schema: call.schema,
-    temperature: 0.1,
-    maxTokens: call.maxTokens,
+    temperature: Number(cfg[`temp_${call.limits}`]),
+    maxTokens: Number(cfg[`len_${call.limits}`]),
     attemptTag: call.tag,
   });
   receipts.push(res.receiptId);
@@ -136,7 +143,7 @@ export async function analyze(articleId: string, opts: { attemptTag?: string } =
     WHERE x.id = ${articleId} AND m.source_id = x.source_id AND x.published_at < m.resumed_at`;
   const [row] = await sql<{ backfill: boolean; at: Date; allowed: boolean | null }[]>`
     SELECT x.backfill, coalesce(x.published_at, x.discovered_at) AS at, p.allowed FROM articles x LEFT JOIN pr_articles p ON p.article_id = x.id WHERE x.id = ${articleId}`;
-  const headline = headlineOnly(a);
+  const headline = headlineOnly(a, cfg);
   // Archive imports and a backlog past the freshness period cost nothing until the owner asks.
   const old = row!.backfill || Date.now() - row!.at.getTime() > Number(cfg.freshnessHours) * 3600_000;
   if (old && !row!.allowed) {
@@ -147,8 +154,8 @@ export async function analyze(articleId: string, opts: { attemptTag?: string } =
 
   const receipts: number[] = [];
   const versions: string[] = [];
-  const text = material(a);
-  const scoreCall = { activity: "ocena" as const, purpose: "pr_ocena", name: "ocena" as const, schema: Score, user: text, maxTokens: 512 };
+  const text = material(a, cfg);
+  const scoreCall = { activity: "ocena" as const, purpose: "pr_ocena", name: "ocena" as const, schema: Score, user: text, limits: "ocena" as const };
   const first = await ask(a, cfg, receipts, versions, { ...scoreCall, tag: opts.attemptTag });
   let score = first.ocena;
   if (cfg.secondVote && Math.abs(score - Number(cfg.scoreThreshold)) <= Number(cfg.secondVoteBand)) {
@@ -160,21 +167,21 @@ export async function analyze(articleId: string, opts: { attemptTag?: string } =
   const wantsSummary = cfg.writingMode !== "wazne" || score >= Number(cfg.scoreThreshold);
   const write = async (user: string, tag?: string) => {
     if (!wantsSummary) {
-      const t = await ask(a, cfg, receipts, versions, { activity: "pisanie", purpose: "pr_pisanie", name: "pisanie", schema: TitleOnly, user: `${user}\n\nTym razem wystarczą pola "tytul" i "temat".`, maxTokens: 512, tag });
+      const t = await ask(a, cfg, receipts, versions, { activity: "pisanie", purpose: "pr_pisanie", name: "pisanie", schema: TitleOnly, user: `${user}\n\nTym razem wystarczą pola "tytul" i "temat".`, limits: "tytul", tag });
       return { title: t.tytul, sentences: [] as string[], topic: t.temat };
     }
-    const w = await ask(a, cfg, receipts, versions, { activity: "pisanie", purpose: "pr_pisanie", name: "pisanie", schema: Writing, user, maxTokens: 900, tag });
+    const w = await ask(a, cfg, receipts, versions, { activity: "pisanie", purpose: "pr_pisanie", name: "pisanie", schema: Writing, user, limits: "pisanie", tag });
     return { title: w.tytul, sentences: w.zdania.slice(0, 2), topic: w.temat };
   };
   let written = await write(text, opts.attemptTag);
   let invented = inventedNumbers([written.title, ...written.sentences].join(" "), source);
-  if (invented.length) {
-    written = await write(`${text}\n\nPoprzednia odpowiedź podała liczby, których w materiale nie ma: ${invented.join(", ")}. Napisz jeszcze raz bez nich.`, `${opts.attemptTag ?? ""}naprawa`);
+  for (let repair = 1; invented.length && repair <= Number(cfg.numberRepairs); repair++) {
+    written = await write(`${text}\n\nPoprzednia odpowiedź podała liczby, których w materiale nie ma: ${invented.join(", ")}. Napisz jeszcze raz bez nich.`, `${opts.attemptTag ?? ""}naprawa${repair > 1 ? repair : ""}`);
     invented = inventedNumbers([written.title, ...written.sentences].join(" "), source);
   }
   const blocked = invented.length ? `liczby spoza źródła: ${invented.join(", ")}` : null;
 
-  const s = await ask(a, cfg, receipts, versions, { activity: "porzadkowanie", purpose: "structure_article", name: "porzadkowanie", schema: Structure, user: text, maxTokens: 700, tag: opts.attemptTag });
+  const s = await ask(a, cfg, receipts, versions, { activity: "porzadkowanie", purpose: "structure_article", name: "porzadkowanie", schema: Structure, user: text, limits: "porzadkowanie", tag: opts.attemptTag });
   const topic = topicsOf(cfg).find((t) => t.toLowerCase() === written.topic.trim().toLowerCase()) ?? "Inne";
   let summary = written.sentences.join(" ");
   if (headline) summary = summary ? `${summary} ${HEADLINE_NOTE}` : HEADLINE_NOTE;

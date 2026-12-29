@@ -11,7 +11,7 @@ const headline = (user) => /Nagłówek: (.*)/.exec(user)?.[1]?.trim() ?? "Sprawa
 
 function answer(system, user) {
   if (/"ocena"/.test(system)) return { ocena: 35 + (hash(headline(user))[0] % 60), reklama: false };
-  if (/"tytul"/.test(system)) return { tytul: `[próba] ${headline(user)}`.slice(0, 200), zdania: ["To jest streszczenie próbne.", "Napisał je udawany model."], temat: "Inne" };
+  if (/"tytul"/.test(system)) return { tytul: `[próba] ${headline(user)}`.slice(0, 200), zdania: [/ZMYSLONA/.test(user) ? "Zatrudni 999 osób." : "To jest streszczenie próbne.", "Napisał je udawany model."], temat: "Inne" };
   if (/"zakres"/.test(system)) return { zakres: "single", fakt: { title: headline(user), subject: headline(user).split(" ")[0], action: "publikuje", object: headline(user).slice(0, 40), occurredAt: null }, podmioty: [] };
   if (/"zdania"/.test(system)) return { zdania: [{ tekst: "To jest próbne streszczenie okresu nieobecności.", nr: 1 }] };
   const ids = [...new Set(user.match(/\bC\d\b/g) ?? ["C1"])];

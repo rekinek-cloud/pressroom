@@ -2,11 +2,9 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { sql } from "@aihot/backend/db";
-import { UserError } from "./settings.ts";
+import { settings, UserError } from "./settings.ts";
 
 const derive = promisify(scrypt) as (password: string, salt: Buffer, length: number) => Promise<Buffer>;
-export const SESSION_DAYS = 30;
-const MAX_FAILURES = 10;
 const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export async function hasOwner(): Promise<boolean> {
@@ -26,7 +24,7 @@ async function matches(password: string, stored: string): Promise<boolean> {
 async function newSession(): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   await sql`DELETE FROM pr_sessions WHERE expires_at < now()`;
-  await sql`INSERT INTO pr_sessions (token_hash, expires_at) VALUES (${tokenHash(token)}, now() + make_interval(days => ${SESSION_DAYS}))`;
+  await sql`INSERT INTO pr_sessions (token_hash, expires_at) VALUES (${tokenHash(token)}, now() + make_interval(days => ${Number((await settings()).sessionDays)}))`;
   return token;
 }
 
@@ -43,8 +41,10 @@ export async function createOwner(password: string): Promise<string> {
 }
 
 export async function login(password: string): Promise<string> {
-  const [{ n }] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM pr_login_failures WHERE at > now() - interval '15 minutes'`;
-  if (n >= MAX_FAILURES) throw new UserError("Za dużo nieudanych prób. Spróbuj za kwadrans.");
+  const cfg = await settings();
+  const minutes = Number(cfg.loginLockMinutes);
+  const [{ n }] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM pr_login_failures WHERE at > now() - make_interval(mins => ${minutes})`;
+  if (n >= Number(cfg.loginMaxFailures)) throw new UserError(`Za dużo nieudanych prób. Spróbuj za ${minutes} min.`);
   const [owner] = await sql<{ password_hash: string }[]>`SELECT password_hash FROM pr_owner`;
   if (!owner || !(await matches(password, owner.password_hash))) {
     await sql`INSERT INTO pr_login_failures DEFAULT VALUES`;

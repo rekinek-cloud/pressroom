@@ -12,7 +12,6 @@ import { settings } from "./settings.ts";
 import { localDate, localHour } from "./time.ts";
 
 export const BACKUP_DIR = process.env.PRESSROOM_BACKUP_DIR || "/backups";
-const GAP_MS = 2 * 3600_000;
 
 async function state<T>(key: string): Promise<{ value: T; updated_at: Date } | null> {
   const [row] = await sql<{ value: T; updated_at: Date }[]>`SELECT value, updated_at FROM pr_state WHERE key = ${key}`;
@@ -28,16 +27,16 @@ export async function event(kind: "naprawa" | "przerwa" | "restart" | "wdrozenie
   await sql`INSERT INTO pr_events (kind, note) VALUES (${kind}, ${note.slice(0, 500)})`;
 }
 
-/** Every few minutes: a gap over two hours in collection resets the count, once per gap. */
+/** Every few minutes: a longer gap in collection resets the count, once per gap. */
 export async function watch(): Promise<void> {
   await applyModels();
   const cfg = await settings();
   await sql`UPDATE sources SET interval_minutes = ${Number(cfg.minIntervalMinutes)} WHERE interval_minutes < ${Number(cfg.minIntervalMinutes)}`;
   const beat = await state<{ gap: boolean }>("watch");
-  const late = beat ? Date.now() - beat.updated_at.getTime() > GAP_MS : false;
+  const late = beat ? Date.now() - beat.updated_at.getTime() > Number(cfg.counterGapMinutes) * 60_000 : false;
   const [{ n }] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM sources WHERE enabled`;
   const gap = collectionEnabled() && n > 0 && (await collectionStatus(cfg)).stopped;
-  if (late || (gap && beat && !beat.value.gap)) await event("przerwa", "Przerwa w zbieraniu dłuższa niż 2 godziny");
+  if (late || (gap && beat && !beat.value.gap)) await event("przerwa", `Przerwa w zbieraniu dłuższa niż ${cfg.counterGapMinutes} min`);
   await setState("watch", { gap: !!gap });
 }
 
@@ -62,8 +61,10 @@ export async function status() {
     SELECT count(*) FILTER (WHERE a.processing_state = 'new')::int AS waiting,
       count(*) FILTER (WHERE p.waiting_click AND NOT p.allowed AND NOT a.backfill)::int AS backlog
     FROM articles a LEFT JOIN pr_articles p ON p.article_id = a.id`;
+  // Days count from the first answer of a model, and again from every reset.
   const [since] = await sql<{ at: Date | null }[]>`
-    SELECT coalesce((SELECT max(at) FROM pr_events WHERE kind IN ('naprawa', 'przerwa', 'restart')), (SELECT min(started_at) FROM fetch_runs)) AS at`;
+    SELECT CASE WHEN m.at IS NOT NULL THEN greatest(m.at, (SELECT max(at) FROM pr_events WHERE kind IN ('naprawa', 'przerwa', 'restart'))) END AS at
+    FROM (SELECT min(at) AS at FROM pr_spend WHERE basis IN ('dostawca', 'szacunek')) m`;
   const days = since!.at ? Math.floor((Date.now() - since!.at.getTime()) / 86_400_000) : 0;
   const events = await sql<{ at: Date; kind: string; note: string }[]>`SELECT at, kind, note FROM pr_events WHERE kind <> 'wdrozenie' ORDER BY at DESC LIMIT 10`;
   const used = await totals(tz);

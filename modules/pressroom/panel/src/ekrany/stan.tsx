@@ -59,7 +59,7 @@ export function Stan() {
         <Pozycja
           nazwa="Dni bez ręcznej pomocy"
           wartosc={s.daysUnattended}
-          opis={s.countingSince ? `Liczone od: ${kiedy(s.countingSince)}. Licznik zeruje ręczny restart, ręczna naprawa danych i przerwa w zbieraniu ponad 2 godziny.` : "Licznik ruszy z pierwszym pobraniem."}
+          opis={s.countingSince ? `Liczone od: ${kiedy(s.countingSince)}. Licznik zeruje ręczny restart, ręczna naprawa danych i dłuższa przerwa w zbieraniu.` : "Licznik ruszy, gdy model zacznie pracować."}
         />
         <Pozycja
           nazwa="Kopia bazy"

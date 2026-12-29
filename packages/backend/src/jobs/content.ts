@@ -19,12 +19,17 @@ import { readsWholePost, sourceFetchesBody } from "../sources/uses.ts";
 import { shutdownSignal } from "../lib/shutdown.ts";
 import { articlePriority, enqueue, QUEUES, work } from "./queue.ts";
 
-/** Minutes to wait after the n-th failed attempt; one more failure after the last ends in "failed". */
-const RETRY_MINUTES = [5, 10, 20, 40, 60, 120, 240, 360];
-/** Unusable model output is retried less: each retry is a paid call. */
-const MAX_OUTPUT_FAILURES = 3;
-/** Extraction gives up after this many errors and the article is judged on what it has. */
-const MAX_EXTRACT_FAILURES = 3;
+/** How failures are retried; a module may set its own numbers. */
+export const RETRY = {
+  /** Minutes to wait after the n-th failed attempt; one more failure after the last ends in "failed". */
+  minutes: [5, 10, 20, 40, 60, 120, 240, 360],
+  /** Unusable model output is retried less: each retry is a paid call. */
+  badAnswers: 3,
+  /** Extraction gives up after this many errors and the article is judged on what it has. */
+  extract: 3,
+  /** A wait that is nobody's fault (a module's waitsOut). */
+  outageMinutes: 15,
+};
 /** An article queued this long ago is queued again, in case its job was lost. */
 const QUEUED_STALE = "30 minutes";
 
@@ -211,7 +216,7 @@ async function afterFailure(articleId: string, revision: number, error: unknown)
     return { state: "waiting", retryAt };
   }
   if (engineOverrides().waitsOut?.(error)) {
-    const retryAt = new Date(Date.now() + 15 * 60_000);
+    const retryAt = new Date(Date.now() + RETRY.outageMinutes * 60_000);
     await sql`UPDATE articles SET processing_state = 'new', processing_error = ${message}, processing_retry_at = ${retryAt}, processing_queued_at = NULL
               WHERE id = ${articleId} AND revision = ${revision}`;
     return { state: "waiting", retryAt };
@@ -220,13 +225,13 @@ async function afterFailure(articleId: string, revision: number, error: unknown)
   if (!a) return { state: "stale" };
   const attempts = a.processing_attempts + 1;
   const refused = kind === "refused";
-  const exhausted = attempts > RETRY_MINUTES.length || (kind === "unusable" && attempts >= MAX_OUTPUT_FAILURES);
+  const exhausted = attempts > RETRY.minutes.length || (kind === "unusable" && attempts >= RETRY.badAnswers);
   if (refused || exhausted) {
     await sql`UPDATE articles SET processing_state = 'failed', processing_error = ${message}, processing_attempts = ${attempts},
                 processing_retry_at = NULL, processing_queued_at = NULL WHERE id = ${articleId} AND revision = ${revision}`;
     return { state: "failed" };
   }
-  const retryAt = new Date(Date.now() + RETRY_MINUTES[attempts - 1]! * 60_000);
+  const retryAt = new Date(Date.now() + RETRY.minutes[attempts - 1]! * 60_000);
   await sql`UPDATE articles SET processing_state = 'new', processing_error = ${message}, processing_attempts = ${attempts},
               processing_retry_at = ${retryAt}, processing_queued_at = NULL WHERE id = ${articleId} AND revision = ${revision}`;
   return { state: "retrying", retryAt };
@@ -288,7 +293,7 @@ export async function registerExtractionJobs(boss: PgBoss) {
         await queueProcessing(articleId);
         return { state: "skipped" };
       }
-      if (a.processing_attempts < MAX_EXTRACT_FAILURES) return { state: "retrying" };
+      if (a.processing_attempts < RETRY.extract) return { state: "retrying" };
       await sql`UPDATE articles SET body_status = 'unconfirmed', processing_attempts = 0, processing_retry_at = NULL
         WHERE id = ${articleId} AND revision = ${input.revision} AND body_status = 'pending'`;
       if (await failIfNothingToJudge(articleId, input.revision, `extract: ${message}`)) return { state: "failed" };

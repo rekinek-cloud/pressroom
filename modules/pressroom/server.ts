@@ -16,6 +16,8 @@ const { prompt } = await import("./backend/prompts.ts");
 const { setGroupingPack } = await import("@aihot/backend/events/signature");
 const { failureKind, ProviderRejectedError } = await import("@aihot/backend/providers/receipts");
 const { reserve, settle } = await import("./backend/spend.ts");
+const { inPolish } = await import("./backend/grouping.ts");
+const { settings } = await import("./backend/settings.ts");
 
 // No subject is assumed: the dictionaries of company and product names of the industry pack are not used.
 setGroupingPack({ entities: [], productFamilies: [], hostSurfaces: [], benchmarks: [], researchOrgs: [], rollingUrlPrefixes: [] });
@@ -29,12 +31,17 @@ export default defineServerModule({
     analyze,
     reservePaid: reserve,
     settlePaid: settle,
-    // The engine asks which of two reports are the same news in Chinese; ours comes from the panel.
-    prompt: async (purpose) => {
+    // The engine asks which of two reports are the same news in Chinese; ours is Polish and set in the panel.
+    prompt: async (purpose, _system, user) => {
       if (purpose !== "group_gray") return null;
-      const p = await prompt("laczenie");
-      return { system: p.text, version: `laczenie@${p.version}` };
+      const [p, cfg] = await Promise.all([prompt("laczenie"), settings()]);
+      return {
+        system: p.text, version: `laczenie@${p.version}`, user: typeof user === "string" ? inPolish(user) : undefined,
+        temperature: Number(cfg.temp_laczenie), maxTokens: Number(cfg.len_laczenie),
+      };
     },
+    // Without a model a report waits to be joined, rather than be joined by plain rules for good.
+    groupingWaits: true,
     disabledSchedules: [
       "content.translate", "content.english", "reports.compose", "reports.notify", "seo.indexnow", "seo.baidu-push",
       "feedback.forward", "ops.alerts", "ops.digest", "ops.weekly", "ops.backup", "sources.x-renames", "sources.icons",

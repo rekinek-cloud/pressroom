@@ -26,3 +26,12 @@ CREATE TABLE IF NOT EXISTS pr_events (id serial PRIMARY KEY, at timestamptz NOT 
 CREATE TABLE IF NOT EXISTS pr_state (key text PRIMARY KEY, value jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
 ALTER TABLE pr_articles ADD COLUMN IF NOT EXISTS tier text;
 ALTER TABLE pr_catchups ADD COLUMN IF NOT EXISTS done boolean NOT NULL DEFAULT false;
+-- „Śledź” and „Zapisz” were once pinned to the card's key (a<report> or s<story>); now to the report itself.
+UPDATE pr_marks m SET key = substr(m.key, 2) WHERE kind IN ('follow', 'save') AND m.key LIKE 'a%'
+  AND NOT EXISTS (SELECT 1 FROM articles x WHERE x.id = m.key) AND EXISTS (SELECT 1 FROM articles x WHERE x.id = substr(m.key, 2))
+  AND NOT EXISTS (SELECT 1 FROM pr_marks o WHERE o.kind = m.kind AND o.key = substr(m.key, 2));
+INSERT INTO pr_marks (kind, key, label, created_at)
+  SELECT DISTINCT ON (m.kind, m.key) m.kind, p.article_id, m.label, m.created_at FROM pr_marks m
+  JOIN publications p ON m.key = 's' || p.story_id WHERE m.kind IN ('follow', 'save')
+  ORDER BY m.kind, m.key, p.score DESC NULLS LAST ON CONFLICT DO NOTHING;
+DELETE FROM pr_marks WHERE kind IN ('follow', 'save') AND key ~ '^s[0-9]+$' AND NOT EXISTS (SELECT 1 FROM articles x WHERE x.id = pr_marks.key);

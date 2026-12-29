@@ -22,5 +22,9 @@ Silnik: KKKKhazix/AIHOT, commit `bdccb1ad078d7f775fbf6de3e4a68de7262726b4`. Poza
 | `package-lock.json` | zależności ekranów modułu | — |
 | `packages/backend/src/modules.ts`, `jobs/content.ts` | dwa nowe przełączniki modułu: `judgesHeadlines` (pozycja z samym nagłówkiem idzie do opracowania, nie w błąd) i `waitsOut` (awaria dostawcy, zły klucz i brak środków nie zużywają prób) | N1, M11: nic nie ginie |
 | `.github/workflows/check.yml` → `docs/silnik/github-check.yml` | przeniesiony bez zmian | Token GitHuba nie ma prawa `workflow` |
+| `events/group.ts`, `modules.ts` | przełącznik `groupingWaits`: bez modelu łączenia lub podobieństwa wpis czeka jako niepołączony, zamiast łączyć się prostą regułą; progi pewności w `GRAY_MIN_CONF` | Po awarii i limicie nie zostają powtórki; progi ustawiane w panelu |
+| `providers/llm.ts`, `modules.ts` | podmiana polecenia może też podać wiadomość, temperaturę i długość odpowiedzi | Zapytanie o łączenie idzie po polsku, z ustawieniami z panelu |
+| `jobs/content.ts` | liczby ponowień w obiekcie `RETRY` | Ustawiane w panelu |
+| `content/materials.ts` | `setStaleOnDiscoveryHours` | Próg 48 godz. przy pierwszym znalezieniu ustawiany w panelu |
 
 Ekrany modułu leżą w `modules/pressroom/panel/`, nie w `web/`: folder `web` silnik traktuje jako część stron czytelników.
