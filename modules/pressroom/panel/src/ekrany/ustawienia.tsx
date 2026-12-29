@@ -5,7 +5,7 @@ import { Formularz, Pole } from "@/components/kit/formularz";
 import { Przycisk } from "@/components/kit/przycisk";
 import { Tabela } from "@/components/kit/tabela";
 import { api } from "../api";
-import { Czekam, Komunikat, kiedy, Strona, ustawStrefe, useDane, useDzialanie, Zakladki, zl } from "../pomocne";
+import { Czekam, Komunikat, kiedy, odmiana, Strona, ustawStrefe, useDane, useDzialanie, Zakladki, zl } from "../pomocne";
 
 const ZAKLADKI: [string, string][] = [
   ["/ustawienia", "Ogólne"],
@@ -214,6 +214,7 @@ function Wszystko({ dane, odswiez }: { dane: DaneModeli; odswiez: () => Promise<
             });
             ustawWynik(r);
             await odswiez();
+            dispatchEvent(new Event("odswiez-paski"));
           }}
         >
           <Pole typ="wybor" etykieta="Dostawca" value={dostawca} onChange={(e) => { ustawDostawce(e.target.value); ustawTekst(""); ustawPodobienstwo(""); }}
@@ -252,7 +253,7 @@ function KartaDostawcy({ p, odswiez }: { p: Dostawca; odswiez: () => Promise<voi
     <Card className="gap-2 py-4">
       <CardContent className="flex flex-col gap-2 px-4">
         <h3 className="[font-weight:var(--pismo-h3-waga)]">{p.name}</h3>
-        <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{p.base_url} · klucz kończy się na {p.last4} · {p.models.length} modeli na liście</p>
+        <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{p.base_url} · klucz kończy się na {p.last4} · {p.models.length} {odmiana(p.models.length, "model", "modele", "modeli")} na liście</p>
         <Komunikat rodzaj={p.status === "dziala" ? "dobrze" : p.status === "niesprawdzony" || p.status === "bez-listy" ? "uwaga" : "blad"}>
           {STANY[p.status] ?? p.status}{p.checked_at ? ` (sprawdzone ${kiedy(p.checked_at)})` : ""}
         </Komunikat>

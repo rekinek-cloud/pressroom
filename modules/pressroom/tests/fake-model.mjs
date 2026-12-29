@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 
 const MODELS = ["probny-maly", "probny-duzy", "probny-bez-ceny", "probne-wektory"];
+// LiteLLM's second address: the price of a model of likeness, whose answers cost nothing.
+export const info = { data: [] };
 const hash = (text) => createHash("sha256").update(text).digest();
 const send = (res, code, body) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
 
@@ -33,6 +35,7 @@ export const server = createServer((req, res) => {
     if (req.url === "/v1/models") {
       return send(res, 200, { data: MODELS.map((id) => (id === "probny-bez-ceny" || id === "probne-wektory" ? { id } : { id, pricing: { prompt: "0.0000001", completion: "0.0000004" } })) });
     }
+    if (req.url === "/v1/model/info") return send(res, 200, info);
     const body = raw ? JSON.parse(raw) : {};
     if (req.url === "/v1/chat/completions") seen.push(body);
     if (req.url === "/v1/embeddings") {

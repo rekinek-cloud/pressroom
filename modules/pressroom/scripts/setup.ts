@@ -16,7 +16,7 @@ export async function setupSchema(): Promise<void> {
     // Reports analysed before the weight was kept: the one their source has now.
     await tx`UPDATE pr_articles p SET tier = s.tier FROM articles a JOIN sources s ON s.id = a.source_id WHERE a.id = p.article_id AND p.tier IS NULL`;
     // A price of zero that a provider listed for a model it does not know is no price.
-    await tx`DELETE FROM pr_prices WHERE source = 'dostawca' AND (input_usd <= 0 OR output_usd <= 0)`;
+    await tx`DELETE FROM pr_prices WHERE source = 'dostawca' AND input_usd <= 0`;
   });
 }
 

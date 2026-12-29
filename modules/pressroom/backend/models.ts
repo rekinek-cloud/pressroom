@@ -164,6 +164,8 @@ async function listModels(base: string, key: string): Promise<{ status: CheckRes
         if (!m) continue;
         m.input ??= perMillion(row.model_info?.input_cost_per_token);
         m.output ??= perMillion(row.model_info?.output_cost_per_token);
+        // A model of likeness has no answer to pay for: its zero is a price, not a missing one.
+        if (row.model_info?.mode === "embedding" && m.input !== undefined) m.output ??= 0;
       }
     }
   } catch { /* only prices */ }

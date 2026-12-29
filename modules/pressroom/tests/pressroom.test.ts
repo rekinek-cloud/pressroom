@@ -632,6 +632,16 @@ test("one button sets the provider, the model for texts and the model for likene
   assert.ok((await banner()).noModel.includes("Łączenie w sprawy"));
 });
 
+test("the price a provider lists for a model of likeness counts, though its answers are free", async () => {
+  fake.info.data = [{ model_name: "probne-wektory", model_info: { mode: "embedding", input_cost_per_token: 1e-8, output_cost_per_token: 0 } }];
+  await sql`DELETE FROM pr_prices WHERE model = 'probne-wektory'`;
+  await models.checkProvider(providerId);
+  await setupSchema();
+  const price = (await models.prices()).find((p) => p.provider_id === providerId && p.model === "probne-wektory");
+  assert.deepEqual([Number(price!.input_usd), Number(price!.output_usd)], [0.01, 0]);
+  fake.info.data = [];
+});
+
 test("settings of the advanced group", async () => {
   const set = async (key: string, value: number | string) => { await saveSetting(key, value); await models.applyModels(); };
   const back = async (key: string) => { await resetSetting(key); await models.applyModels(); };

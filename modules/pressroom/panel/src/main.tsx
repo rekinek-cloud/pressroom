@@ -42,6 +42,11 @@ function Paski({ sciezka }: { sciezka: string }) {
   const [podnosze, ustawPodnosze] = useState(false);
   const d = useDzialanie();
   useEffect(() => { void odswiez(); }, [sciezka, odswiez]);
+  useEffect(() => {
+    const teraz = () => void odswiez();
+    addEventListener("odswiez-paski", teraz);
+    return () => removeEventListener("odswiez-paski", teraz);
+  }, [odswiez]);
   if (!p) return null;
   const doModeli = <Przycisk rozmiar="maly" className="ms-2" onClick={() => go("/ustawienia/modele")}>Przejdź do ustawień</Przycisk>;
   return (
