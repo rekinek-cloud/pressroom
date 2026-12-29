@@ -1,4 +1,3 @@
-23
 USTAWIENIE|dailyLimitPln|10 zł: wpis opracowany|0 zł|nic nie wychodzi do modelu, pasek „limit dzienny”; po przywróceniu 10 zł ten sam wpis opracowany
 USTAWIENIE|monthlyLimitPln|200 zł: opracowuje|0 zł|nic nie wychodzi do modelu, pasek „limit miesięczny”
 USTAWIENIE|warnPercent|80%: przy 2 zł z 10 zł bez ostrzeżenia|10%|pasek „zbliżasz się do limitu”
@@ -22,3 +21,6 @@ USTAWIENIE|silentMinDays|7 dni: źródło ciche od 18 dni jest zgłoszone|30 dni
 USTAWIENIE|silentFactor|2 razy: cisza dłuższa niż dwa zwykłe odstępy jest zgłoszona|30 razy|nie jest zgłoszona
 USTAWIENIE|timezone|Europe/Warsaw: 23:30 UTC to już następny dzień|America/New_York|ten sam moment to poprzedni dzień, godzina 18
 USTAWIENIE|sourceUtcOffset|+00:00: „12:00” to 12:00 UTC|+01:00|„12:00” to 11:00 UTC
+USTAWIENIE|rsshubUrl|http://rsshub:1200: ten adres|adres innej usługi|pytanie o drogę idzie pod nowy adres i stamtąd pochodzi kanał
+USTAWIENIE|backupHour|3: o 2:30 kopii jeszcze nie ma|2|o 2:30 kopia powstaje
+USTAWIENIE|backupKeepDays|14 dni: kopia sprzed 5 dni zostaje|3|kopia sprzed 5 dni jest usuwana

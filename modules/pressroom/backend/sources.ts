@@ -85,7 +85,7 @@ function declaredFeeds(html: string, base: string): { url: string; label: string
 }
 
 /** RSSHub publishes which of its routes serve which pages. */
-async function rsshubRoutes(address: URL, base: string): Promise<{ url: string; label: string }[]> {
+export async function rsshubRoutes(address: URL, base: string): Promise<{ url: string; label: string }[]> {
   try {
     const res = await fetch(`${base}/api/radar/rules`, { signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return [];

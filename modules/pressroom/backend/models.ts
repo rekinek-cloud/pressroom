@@ -134,7 +134,7 @@ interface Listed {
 }
 
 /** A price per token as providers give it, turned into USD per million. */
-const perMillion = (v: unknown) => (v === undefined || v === null || !Number.isFinite(Number(v)) || Number(v) < 0 ? undefined : Number(v) * 1_000_000);
+const perMillion = (v: unknown) => (v === undefined || v === null || !Number.isFinite(Number(v)) || Number(v) <= 0 ? undefined : Number(v) * 1_000_000);
 
 async function listModels(base: string, key: string): Promise<{ status: CheckResult["status"]; models: Listed[] }> {
   const get = (path: string) => fetch(`${base}${path}`, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15_000) });
@@ -185,6 +185,11 @@ export async function checkProvider(id: number): Promise<CheckResult> {
     if (m.input === undefined || m.output === undefined) continue;
     await sql`INSERT INTO pr_prices (provider_id, model, input_usd, output_usd, source) VALUES (${id}, ${m.id}, ${m.input}, ${m.output}, 'dostawca')
       ON CONFLICT (provider_id, model) DO UPDATE SET input_usd = EXCLUDED.input_usd, output_usd = EXCLUDED.output_usd WHERE pr_prices.source = 'dostawca'`;
+  }
+  if (status === "dziala") {
+    // Access is back (funds, a corrected address): whatever waited because of a refusal goes now.
+    await sql`DELETE FROM settings WHERE key LIKE ${`provider.stop.pr${id}r%`}`;
+    await wakeWaiting();
   }
   return { status, message: MESSAGES[status], models: names };
 }

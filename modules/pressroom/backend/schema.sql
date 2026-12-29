@@ -24,3 +24,5 @@ CREATE TABLE IF NOT EXISTS pr_catchups (from_at timestamptz PRIMARY KEY, to_at t
 CREATE TABLE IF NOT EXISTS pr_articles (article_id text PRIMARY KEY, headline_only boolean NOT NULL DEFAULT false, blocked_reason text, waiting_click boolean NOT NULL DEFAULT false, allowed boolean NOT NULL DEFAULT false);
 CREATE TABLE IF NOT EXISTS pr_events (id serial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(), kind text NOT NULL, note text NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS pr_state (key text PRIMARY KEY, value jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
+ALTER TABLE pr_articles ADD COLUMN IF NOT EXISTS tier text;
+ALTER TABLE pr_catchups ADD COLUMN IF NOT EXISTS done boolean NOT NULL DEFAULT false;

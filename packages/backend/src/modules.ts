@@ -272,6 +272,10 @@ export interface EngineOverrides {
   disabledSchedules?: readonly string[];
   /** false: no story digests are written (jobs/events.ts). */
   storyDigests?: boolean;
+  /** A report with no body and no excerpt goes to the analysis too, not to "failed" (jobs/content.ts). */
+  judgesHeadlines?: boolean;
+  /** A failure that is not the article's fault: it waits for as long as it takes (jobs/content.ts). */
+  waitsOut?: (error: unknown) => boolean;
 }
 
 export interface PaidInfo {

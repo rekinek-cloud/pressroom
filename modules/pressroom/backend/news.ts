@@ -44,8 +44,8 @@ export interface Story {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a postgres.js fragment
 const items = (where: any, news: boolean) => sql<Row[]>`
   SELECT coalesce('s' || p.story_id, 'a' || p.article_id) AS key, p.article_id, p.title, p.summary, p.original_title, p.url, p.score,
-    coalesce((SELECT min(x.created_at) FROM analyses x WHERE x.article_id = p.article_id), p.discovered_at) AS appeared_at,
-    coalesce(p.published_at, p.discovered_at) AS at, p.fact_id, p.source_id, s.name AS source_name, coalesce(s.owner_entity_id, s.id) AS publisher, s.tier,
+    coalesce((SELECT min(x.created_at) FROM analyses x WHERE x.article_id = p.article_id AND x.model <> '-'), p.discovered_at) AS appeared_at,
+    coalesce(p.published_at, p.discovered_at) AS at, p.fact_id, p.source_id, s.name AS source_name, coalesce(s.owner_entity_id, s.id) AS publisher, coalesce(pa.tier, s.tier) AS tier,
     an.output->>'topic' AS topic, (an.output->'pr'->>'ad')::boolean AS ad
   FROM publications p
   JOIN sources s ON s.id = p.source_id
@@ -151,7 +151,8 @@ export async function since(boundary: Date, until = new Date()): Promise<Story[]
   return stories(rows.filter((r) => !facts.get(r.key)!.seen || facts.get(r.key)!.added), boundary);
 }
 
-export async function visit(cfg: Settings, now = new Date()) {
+/** `seen` is false for a refresh nobody asked for: it must not keep the visit going. */
+export async function visit(cfg: Settings, now = new Date(), seen = true) {
   return sql.begin(async (tx) => {
     const [row] = await tx<{ boundary: Date; previous: Date | null; last_seen: Date }[]>`SELECT boundary, previous, last_seen FROM pr_visit FOR UPDATE`;
     if (!row) {
@@ -159,6 +160,7 @@ export async function visit(cfg: Settings, now = new Date()) {
       await tx`INSERT INTO pr_visit (id, boundary, last_seen) VALUES (1, ${boundary}, ${now}) ON CONFLICT DO NOTHING`;
       return { boundary, previous: null, away: null as Date | null };
     }
+    if (!seen) return { boundary: row.boundary, previous: row.previous, away: null };
     const gap = now.getTime() - row.last_seen.getTime();
     if (gap < Number(cfg.visitBreakHours) * 3600_000) {
       await tx`UPDATE pr_visit SET last_seen = ${now}`;
@@ -178,7 +180,7 @@ export async function undoReviewed(): Promise<void> {
 }
 
 export async function collectionStatus(cfg: Settings) {
-  const [row] = await sql<{ at: Date | null }[]>`SELECT max(last_fetch_at) AS at FROM sources WHERE enabled`;
+  const [row] = await sql<{ at: Date | null }[]>`SELECT max(last_ok_at) AS at FROM sources WHERE enabled`;
   const limit = Math.max(2 * 3600_000, 3 * Number(cfg.minIntervalMinutes) * 60_000);
   return { last: row!.at, stopped: !row!.at || Date.now() - row!.at.getTime() > limit };
 }

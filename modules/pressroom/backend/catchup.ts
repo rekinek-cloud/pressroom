@@ -18,7 +18,9 @@ const Answer = z.object({ zdania: z.array(z.object({ tekst: z.string(), nr: z.co
 
 export async function writeCatchup(from: Date, to = new Date()): Promise<void> {
   const cfg = await settings();
-  const claimed = await sql`INSERT INTO pr_catchups (from_at, to_at, items, written) VALUES (${from}, ${to}, '[]', false) ON CONFLICT DO NOTHING RETURNING from_at`;
+  const claimed = await sql`INSERT INTO pr_catchups (from_at, to_at, items, written) VALUES (${from}, ${to}, '[]', false)
+    ON CONFLICT (from_at) DO UPDATE SET created_at = now() WHERE NOT pr_catchups.done AND pr_catchups.created_at < now() - interval '5 minutes'
+    RETURNING from_at`;
   if (!claimed.length) return;
   const all = await since(from, to);
   const top = split(all, { ...cfg, shortListSize: 12, singleSourceSlots: 4 }).short;
@@ -44,11 +46,11 @@ export async function writeCatchup(from: Date, to = new Date()): Promise<void> {
   } catch (error) {
     console.error(JSON.stringify({ level: "warn", msg: "summary after absence not written", err: String(error).slice(0, 300) }));
   }
-  await sql`UPDATE pr_catchups SET items = ${sql.json(list as never)}, written = ${written}, created_at = now() WHERE from_at = ${from}`;
+  await sql`UPDATE pr_catchups SET items = ${sql.json(list as never)}, written = ${written}, done = true, created_at = now() WHERE from_at = ${from}`;
 }
 
 export async function catchupFor(boundary: Date) {
-  const [row] = await sql<{ from_at: Date; to_at: Date; items: CatchupItem[]; written: boolean; created_at: Date }[]>`
+  const [row] = await sql<{ from_at: Date; to_at: Date; items: CatchupItem[]; written: boolean; done: boolean; created_at: Date }[]>`
     SELECT * FROM pr_catchups WHERE from_at = ${boundary}`;
   return row ?? null;
 }

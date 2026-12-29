@@ -4,23 +4,31 @@ import { Przycisk } from "@/components/kit/przycisk";
 import { api, go } from "./api";
 
 /** Data from one address, with loading and error states and a way to read it again. */
-export function useDane<T = any>(url: string, co = 0) {
+/** `wTle` is the address of the timed refresh, when it must differ from the one the person asks for. */
+export function useDane<T = any>(url: string, co = 0, wTle = url) {
   const [dane, ustaw] = useState<T | null>(null);
   const [blad, ustawBlad] = useState<string | null>(null);
-  const odswiez = useCallback(async () => {
+  const pobierz = useCallback(async (adres: string) => {
     try {
-      ustaw(await api<T>("GET", url));
+      ustaw(await api<T>("GET", adres));
       ustawBlad(null);
     } catch (e) {
       ustawBlad((e as Error).message);
     }
-  }, [url]);
+  }, []);
+  const odswiez = useCallback(() => pobierz(url), [pobierz, url]);
   useEffect(() => { void odswiez(); }, [odswiez]);
   useEffect(() => {
     if (!co) return;
-    const t = setInterval(() => void odswiez(), co);
-    return () => clearInterval(t);
-  }, [co, odswiez]);
+    const t = setInterval(() => void pobierz(wTle), co);
+    // Coming back to the tab is a visit again.
+    const wrocil = () => { if (!document.hidden) void odswiez(); };
+    document.addEventListener("visibilitychange", wrocil);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", wrocil);
+    };
+  }, [co, wTle, pobierz, odswiez]);
   return { dane, blad, odswiez, ustaw };
 }
 

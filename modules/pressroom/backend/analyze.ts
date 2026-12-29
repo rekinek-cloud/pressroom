@@ -112,8 +112,10 @@ async function store(a: AnalyzeInputArticle, w: Written, meta: { model: string; 
       INSERT INTO analyses (article_id, input_revision, origin, model, prompt_version, receipt_ids, relevance, category, tags, subjects, title_zh, summary_zh, reason_zh, score, selected, output)
       VALUES (${a.id}, ${a.revision}, 'model', ${meta.model}, ${meta.version}, ${meta.receipts}, 'pass', NULL, ${[]}, ${w.subjects}, ${w.title}, ${w.summary}, NULL, ${w.score}, false, ${tx.json(output as never)})`;
     await tx`UPDATE articles SET processing_state = 'analyzed', processing_error = NULL WHERE id = ${a.id}`;
-    await tx`INSERT INTO pr_articles (article_id, headline_only, blocked_reason) VALUES (${a.id}, ${w.headline}, ${w.blocked})
-      ON CONFLICT (article_id) DO UPDATE SET headline_only = EXCLUDED.headline_only, blocked_reason = EXCLUDED.blocked_reason`;
+    // The weight of the source is kept as it was: a later change works on new reports only.
+    await tx`INSERT INTO pr_articles (article_id, headline_only, blocked_reason, tier) VALUES (${a.id}, ${w.headline}, ${w.blocked}, ${a.source.tier})
+      ON CONFLICT (article_id) DO UPDATE SET headline_only = EXCLUDED.headline_only, blocked_reason = EXCLUDED.blocked_reason,
+        tier = coalesce(pr_articles.tier, EXCLUDED.tier)`;
     await syncArticleEventCopyTx(tx, a.id);
     return { stale: false, output };
   });
@@ -122,9 +124,13 @@ async function store(a: AnalyzeInputArticle, w: Written, meta: { model: string; 
 export async function analyze(articleId: string, opts: { attemptTag?: string } = {}) {
   const a = await loadAnalyzeInput(articleId);
   if (!a) return null;
-  if (waitsForPage(a)) return { needsBody: true, output: null };
+  // A page that gave nothing is not waited for again: the item is judged on its headline.
+  if (a.bodyStatus === "pending" && waitsForPage(a)) return { needsBody: true, output: null };
   await applyModels();
   const cfg = await settings();
+  // A report without a date is still news; its time on screen is the time it was fetched. First imports stay archive.
+  await sql`UPDATE articles SET backfill = false, backfill_reason = NULL, timeline_at = discovered_at
+    WHERE id = ${articleId} AND published_at IS NULL AND backfill_reason = 'unknown-publication-time'`;
   // What appeared while its source was paused is archive, not news.
   await sql`UPDATE articles x SET backfill = true FROM pr_source_meta m
     WHERE x.id = ${articleId} AND m.source_id = x.source_id AND x.published_at < m.resumed_at`;

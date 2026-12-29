@@ -16,8 +16,8 @@ export function activityOf(purpose: string): Activity {
   return "pisanie";
 }
 
-/** Characters per token, on the careful side (Chinese is close to one). */
-const CHARS_PER_TOKEN = 2;
+/** Characters per token when reserving: the worst case (Chinese), so a bill cannot pass the reservation. */
+const CHARS_PER_TOKEN = 1;
 
 async function price(db: Db, service: string, model: string | null | undefined) {
   const [row] = await db<{ input_usd: number; output_usd: number }[]>`

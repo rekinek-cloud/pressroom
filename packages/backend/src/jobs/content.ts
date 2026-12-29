@@ -210,6 +210,12 @@ async function afterFailure(articleId: string, revision: number, error: unknown)
               WHERE id = ${articleId} AND revision = ${revision}`;
     return { state: "waiting", retryAt };
   }
+  if (engineOverrides().waitsOut?.(error)) {
+    const retryAt = new Date(Date.now() + 15 * 60_000);
+    await sql`UPDATE articles SET processing_state = 'new', processing_error = ${message}, processing_retry_at = ${retryAt}, processing_queued_at = NULL
+              WHERE id = ${articleId} AND revision = ${revision}`;
+    return { state: "waiting", retryAt };
+  }
   const [a] = await sql<{ processing_attempts: number }[]>`SELECT processing_attempts FROM articles WHERE id = ${articleId} AND revision = ${revision}`;
   if (!a) return { state: "stale" };
   const attempts = a.processing_attempts + 1;
@@ -242,6 +248,7 @@ export async function registerContentJobs(boss: PgBoss) {
  * A fetch that broke, rather than a page without a body, keeps its own error.
  */
 async function failIfNothingToJudge(articleId: string, revision: number, error = NOTHING_TO_JUDGE): Promise<boolean> {
+  if (engineOverrides().judgesHeadlines) return false;
   const [row] = await sql<{ failed: boolean }[]>`
     UPDATE articles a SET processing_state = 'failed', processing_error = ${error},
       processing_attempts = 0, processing_retry_at = NULL, processing_queued_at = NULL

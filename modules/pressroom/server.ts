@@ -14,6 +14,7 @@ const { applyModels } = await import("./backend/models.ts");
 const { runBackupIfDue, started, stopped, watch } = await import("./backend/ops.ts");
 const { prompt } = await import("./backend/prompts.ts");
 const { setGroupingPack } = await import("@aihot/backend/events/signature");
+const { failureKind, ProviderRejectedError } = await import("@aihot/backend/providers/receipts");
 const { reserve, settle } = await import("./backend/spend.ts");
 
 // No subject is assumed: the dictionaries of company and product names of the industry pack are not used.
@@ -39,7 +40,11 @@ export default defineServerModule({
       "feedback.forward", "ops.alerts", "ops.digest", "ops.weekly", "ops.backup", "sources.x-renames", "sources.icons",
     ],
     storyDigests: false,
+    judgesHeadlines: true,
+    // A provider that is down, refuses the key or has no funds is not the report's fault: it waits.
+    waitsOut: (error) => failureKind(error) === "outage" || (error instanceof ProviderRejectedError && error.accessRefused),
   },
+  editorial: { analysisPurposes: ["pr_ocena", "pr_pisanie"] },
   http: registerRoutes,
   schedules: [
     { name: "pressroom.watch", cron: "*/5 * * * *", run: () => watch() },

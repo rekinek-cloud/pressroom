@@ -1,9 +1,15 @@
 // The spending limit, keys and prices, and every setting: before, change, effect — without a restart.
 import "../../../tests/setup.ts";
 import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { after, before, test } from "node:test";
 
 process.env.PRESSROOM_SECRET = "test-pressroom-secret-0123456789abcdef";
+const backupDir = mkdtempSync(path.join(tmpdir(), "pressroom-kopie-"));
+process.env.PRESSROOM_BACKUP_DIR = backupDir;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a plain .mjs stand-in
 const fake: any = await import("./fake-model.mjs");
@@ -24,6 +30,7 @@ const { saveSetting, resetSetting, settings } = await import("../backend/setting
 const { SETTINGS } = await import("../shared/settings.ts");
 const { localDate, localHour } = await import("../backend/time.ts");
 const { banner } = await import("../api/routes.ts");
+const ops = await import("../backend/ops.ts");
 
 let providerId = 0;
 const evidence = (key: string, was: string, change: string, effect: string) => console.log(`USTAWIENIE|${key}|${was}|${change}|${effect}`);
@@ -44,6 +51,7 @@ before(async () => {
 
 after(async () => {
   fake.server.close();
+  rmSync(backupDir, { recursive: true, force: true });
   await closeDb();
 });
 
@@ -323,9 +331,111 @@ test("time zone, dates without a zone and wrong values", async () => {
   await assert.rejects(saveSetting("dailyLimitPln", "dużo"));
 });
 
-test("every setting of the panel has its proof here or is proved on the screen", () => {
-  const elsewhere = ["rsshubUrl", "backupHour", "backupKeepDays"];
-  assert.deepEqual(SETTINGS.map((s) => s.key).filter((k) => !tested.has(k) && !elsewhere.includes(k)), []);
+test("settings of the helper for pages without a feed and of the backups", async () => {
+  const asked: string[] = [];
+  const hub = createServer((req, res) => {
+    asked.push(req.url!);
+    res.end(JSON.stringify({ "example.com": { ".": [{ title: "Wiadomości", source: "/news", target: "/example/news" }] } }));
+  });
+  await new Promise<void>((resolve) => hub.listen(0, "127.0.0.1", () => resolve()));
+  const address = `http://127.0.0.1:${(hub.address() as { port: number }).port}`;
+  const routes = async () => sources.rsshubRoutes(new URL("https://example.com/news"), String((await settings()).rsshubUrl));
+  await saveSetting("rsshubUrl", address);
+  assert.deepEqual((await routes()).map((r) => r.url), [`${address}/example/news`]);
+  assert.deepEqual(asked, ["/api/radar/rules"]);
+  await resetSetting("rsshubUrl");
+  hub.close();
+  prove("rsshubUrl", "http://rsshub:1200: ten adres", "adres innej usługi", "pytanie o drogę idzie pod nowy adres i stamtąd pochodzi kanał");
+
+  const day = async () => (await sql<{ day: string }[]>`SELECT value->>'day' AS day FROM pr_state WHERE key = 'backup'`)[0]?.day;
+  // 01:30 UTC is 02:30 in Warsaw: before three o'clock, after two.
+  const night = new Date("2026-12-10T01:30:00Z");
+  await sql`INSERT INTO pr_state (key, value) VALUES ('backup', ${sql.json({ day: "2026-12-09", ok: true, size: 1 })})
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+  await ops.runBackupIfDue(night);
+  assert.equal(await day(), "2026-12-09");
+  await saveSetting("backupHour", 2);
+  await ops.runBackupIfDue(night);
+  assert.equal(await day(), "2026-12-10");
+  await resetSetting("backupHour");
+  prove("backupHour", "3: o 2:30 kopii jeszcze nie ma", 2, "o 2:30 kopia powstaje");
+
+  const old = path.join(backupDir, "pressroom-2000-01-01.dump");
+  const aged = () => {
+    writeFileSync(old, "x");
+    const then = new Date(Date.now() - 5 * 86_400_000);
+    utimesSync(old, then, then);
+  };
+  aged();
+  await ops.backup("2026-12-11", Number((await settings()).backupKeepDays));
+  assert.ok(existsSync(old));
+  await saveSetting("backupKeepDays", 3);
+  await ops.backup("2026-12-12", Number((await settings()).backupKeepDays));
+  assert.ok(!existsSync(old));
+  await resetSetting("backupKeepDays");
+  prove("backupKeepDays", "14 dni: kopia sprzed 5 dni zostaje", 3, "kopia sprzed 5 dni jest usuwana");
+});
+
+test("every setting of the panel has its proof here", () => {
+  assert.deepEqual(SETTINGS.map((s) => s.key).filter((k) => !tested.has(k)), []);
+});
+
+test("a report without a date is news, and one of the first import stays in the archive", async () => {
+  const fresh = await article("Komunikat bez daty o nowym moście");
+  const imported = await article("Stary komunikat bez daty o szkole");
+  await sql`UPDATE articles SET published_at = NULL, backfill = true, backfill_reason = 'unknown-publication-time' WHERE id = ${fresh}`;
+  await sql`UPDATE articles SET published_at = NULL, backfill = true, backfill_reason = 'initial-import' WHERE id = ${imported}`;
+  assert.ok((await run(fresh)).calls > 0);
+  assert.equal((await run(imported)).summary_zh, OLD_NOTE);
+  const [row] = await sql<{ backfill: boolean }[]>`SELECT backfill FROM articles WHERE id = ${fresh}`;
+  assert.equal(row!.backfill, false);
+});
+
+test("a report with only a headline is judged, and the analysis does not wait for its page again", async () => {
+  const id = await article("Sam nagłówek o zmianie przepisów");
+  await sql`UPDATE articles SET excerpt = NULL, body_status = 'unconfirmed' WHERE id = ${id}`;
+  assert.ok((await run(id)).summary_zh.endsWith("Znany jest tylko nagłówek."));
+  assert.equal(pressroom.overrides!.judgesHeadlines, true);
+});
+
+test("a refused key or a dead provider makes the report wait, however long it takes", async () => {
+  const { processArticle } = await import("@aihot/backend/jobs/content");
+  const state = async (id: string) => (await sql<{ processing_state: string; processing_attempts: number }[]>`SELECT processing_state, processing_attempts FROM articles WHERE id = ${id}`)[0]!;
+  const gone = createServer();
+  await new Promise<void>((resolve) => gone.listen(0, "127.0.0.1", () => resolve()));
+  const dead = `http://127.0.0.1:${(gone.address() as { port: number }).port}/v1`;
+  gone.close();
+  for (const change of [{ key: "zly-klucz-1234" }, { key: "dobry-klucz-WXYZ", baseUrl: dead }]) {
+    const id = await article(`Sprawa czekająca na dostawcę`);
+    await sql`UPDATE articles SET processing_attempts = 8 WHERE id = ${id}`;
+    await models.updateProvider(providerId, change);
+    assert.equal((await processArticle(id)).state, "waiting");
+    assert.deepEqual({ ...(await state(id)) }, { processing_state: "new", processing_attempts: 8 });
+  }
+  await models.updateProvider(providerId, { baseUrl: base, key: "dobry-klucz-WXYZ" });
+});
+
+test("a price of zero listed by a provider is no price", async () => {
+  const listed = createServer((req, res) => {
+    if (req.url !== "/v1/models") return void res.writeHead(404).end();
+    res.end(JSON.stringify({ data: [{ id: "darmowy-niby", pricing: { prompt: "0", completion: "0" } }] }));
+  });
+  await new Promise<void>((resolve) => listed.listen(0, "127.0.0.1", () => resolve()));
+  const id = await models.addProvider({ name: "Zera", baseUrl: `http://127.0.0.1:${(listed.address() as { port: number }).port}/v1`, key: "klucz-zera" });
+  await models.checkProvider(id);
+  assert.equal((await models.prices()).filter((p) => p.provider_id === id).length, 0);
+  await models.deleteProvider(id);
+  listed.close();
+});
+
+test("a refresh nobody asked for does not keep the visit going", async () => {
+  const cfg = await settings();
+  const seen = new Date("2026-12-01T10:00:00Z");
+  await sql`DELETE FROM pr_visit`;
+  await sql`INSERT INTO pr_visit (id, boundary, last_seen) VALUES (1, ${new Date("2026-11-30T10:00:00Z")}, ${seen})`;
+  await news.visit(cfg, new Date("2026-12-01T11:00:00Z"), false);
+  const morning = await news.visit(cfg, new Date("2026-12-02T08:00:00Z"));
+  assert.equal(morning.boundary.toISOString(), seen.toISOString());
 });
 
 test("while the model does not answer the item waits, and afterwards nothing is paid twice", async () => {

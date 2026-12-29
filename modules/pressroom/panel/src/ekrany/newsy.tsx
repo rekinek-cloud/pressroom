@@ -17,7 +17,7 @@ interface News {
 }
 
 export function Newsy() {
-  const { dane, blad, odswiez } = useDane<News>("/news", 60_000);
+  const { dane, blad, odswiez } = useDane<News>("/news", 60_000, "/news?tlo=1");
   const [pozostale, ustawPozostale] = useState<Story[] | null>(null);
   const d = useDzialanie();
   if (!dane) return <Strona tytul="Newsy"><Czekam blad={blad} /></Strona>;
@@ -60,7 +60,8 @@ export function Newsy() {
             <h2 className="text-xl [font-weight:var(--pismo-h3-waga)]">Pod Twoją nieobecność</h2>
             {!dane.catchup.ready ? <p className="text-muted-foreground" role="status">Przygotowuję streszczenie…</p> : (
               <>
-                {!dane.catchup.written ? <p className="text-sm text-muted-foreground">Najważniejsze sprawy z tego czasu (bez streszczenia od modelu):</p> : null}
+                {!dane.catchup.written && dane.catchup.items.length ? <p className="text-sm text-muted-foreground">Najważniejsze sprawy z tego czasu (bez streszczenia od modelu):</p> : null}
+                {!dane.catchup.items.length ? <p className="text-muted-foreground">W tym czasie nie było spraw wartych streszczenia.</p> : null}
                 <ul className="flex flex-col gap-2">
                   {dane.catchup.items.map((i, n) => (
                     <li key={n}>{i.text} <Odnosnik href={`/sprawa/${i.key}`} className="text-primary underline">więcej</Odnosnik></li>

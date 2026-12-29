@@ -20,6 +20,7 @@ Silnik: KKKKhazix/AIHOT, commit `bdccb1ad078d7f775fbf6de3e4a68de7262726b4`. Poza
 | `Dockerfile` | kopiuje `package.json` modułu i buduje jego ekrany | Obraz z modułem |
 | `.env.example` | zmienne `PRESSROOM_*` | Wymaga tego test silnika |
 | `package-lock.json` | zależności ekranów modułu | — |
+| `packages/backend/src/modules.ts`, `jobs/content.ts` | dwa nowe przełączniki modułu: `judgesHeadlines` (pozycja z samym nagłówkiem idzie do opracowania, nie w błąd) i `waitsOut` (awaria dostawcy, zły klucz i brak środków nie zużywają prób) | N1, M11: nic nie ginie |
 | `.github/workflows/check.yml` → `docs/silnik/github-check.yml` | przeniesiony bez zmian | Token GitHuba nie ma prawa `workflow` |
 
 Ekrany modułu leżą w `modules/pressroom/panel/`, nie w `web/`: folder `web` silnik traktuje jako część stron czytelników.

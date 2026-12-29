@@ -99,16 +99,19 @@ export async function banner() {
   };
 }
 
-async function newsScreen() {
+async function newsScreen(seen: boolean) {
   const cfg = await settings();
-  const visit = await news.visit(cfg);
+  const visit = await news.visit(cfg, new Date(), seen);
   const all = await news.since(visit.boundary);
   const { short, rest } = news.split(all, cfg);
-  if (visit.away) void writeCatchup(visit.away).catch((error) => console.error("catchup", String(error)));
+  const started = await catchupFor(visit.boundary);
+  // A summary cut off by a restart is taken up again.
+  const from = visit.away ?? (started && !started.done ? started.from_at : null);
+  if (from) void writeCatchup(from, started?.to_at).catch((error) => console.error("catchup", String(error)));
   // The summary stays on screen for the whole visit that started with it.
-  const away = !!visit.away || !!(await catchupFor(visit.boundary));
-  const row = away ? await catchupFor(visit.boundary) : null;
-  const catchup = away ? { ready: !!row && row.items.length > 0, items: row?.items ?? [], written: row?.written ?? false } : null;
+  const row = await catchupFor(visit.boundary);
+  const away = !!visit.away || !!row;
+  const catchup = away ? { ready: !!row?.done, items: row?.items ?? [], written: row?.written ?? false } : null;
   return { since: visit.boundary, canUndo: !!visit.previous, total: all.length, short, restCount: rest.length, catchup, collection: await news.collectionStatus(cfg), timezone: cfg.timezone };
 }
 
@@ -171,7 +174,7 @@ export function registerRoutes(app: FastifyInstance): void {
   route("POST", "/password", async ({ body, reply }) => { passwordLogin(); setSession(reply, await auth.changePassword(String(body.current ?? ""), String(body.next ?? ""))); });
 
   route("GET", "/banner", banner);
-  route("GET", "/news", newsScreen);
+  route("GET", "/news", ({ query }) => newsScreen(query.tlo !== "1"));
   route("GET", "/news/rest", async () => {
     const cfg = await settings();
     const [row] = await sql<{ boundary: Date }[]>`SELECT boundary FROM pr_visit`;
