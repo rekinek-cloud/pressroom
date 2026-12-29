@@ -52,7 +52,7 @@ async function article(title = "Firma Alfa otwiera nową fabrykę w Gdańsku", h
   const id = `art${++serial}`;
   const at = new Date(Date.now() - hoursOld * 3600_000);
   await sql`INSERT INTO articles (id, source_id, identity_key, url, title, excerpt, discovered_at, timeline_at, published_at, body_status)
-    VALUES (${id}, 's1', ${id}, ${`https://a.example/${id}`}, ${`${title} ${serial}`}, ${"Spółka poinformowała o otwarciu zakładu, który zatrudni mieszkańców regionu i zacznie pracę wiosną."}, now(), ${at}, ${at}, 'ok')`;
+    VALUES (${id}, 's1', ${id}, ${`https://a.example/${id}`}, ${`${title} ${serial}`}, ${"Spółka poinformowała o otwarciu zakładu, który zatrudni mieszkańców regionu i zacznie pracę wiosną."}, ${at}, ${at}, ${at}, 'ok')`;
   return id;
 }
 
@@ -326,4 +326,67 @@ test("time zone, dates without a zone and wrong values", async () => {
 test("every setting of the panel has its proof here or is proved on the screen", () => {
   const elsewhere = ["rsshubUrl", "backupHour", "backupKeepDays"];
   assert.deepEqual(SETTINGS.map((s) => s.key).filter((k) => !tested.has(k) && !elsewhere.includes(k)), []);
+});
+
+test("while the model does not answer the item waits, and afterwards nothing is paid twice", async () => {
+  const id = await article();
+  await models.updateProvider(providerId, { baseUrl: "http://127.0.0.1:9/v1" });
+  await assert.rejects(analyze(id));
+  const [none] = await sql`SELECT 1 FROM analyses WHERE article_id = ${id}`;
+  assert.equal(none, undefined);
+  await models.updateProvider(providerId, { baseUrl: base });
+  const done = await run(id);
+  assert.ok(done.calls >= 3);
+  // The job delivered again, as after a crash: the answers already paid for are reused.
+  await sql`DELETE FROM analyses WHERE article_id = ${id}`;
+  assert.equal((await run(id)).calls, 0);
+});
+
+test("a story already seen returns only with a new fact", async () => {
+  const { publishArticle } = await import("@aihot/backend/publication/publish");
+  const published = async (title: string) => {
+    const id = await article(title);
+    await run(id);
+    await publishArticle(id);
+    return id;
+  };
+  const seen = await published("Sprawa o moście");
+  const boundary = new Date();
+  await sql`UPDATE analyses SET created_at = ${new Date(boundary.getTime() - 60_000)} WHERE article_id = ${seen}`;
+  const again = await published("Zupełnie inna sprawa o szkole");
+  const key = `a${again}`;
+  assert.ok((await news.since(boundary)).some((s) => s.key === key));
+  assert.ok(!(await news.since(boundary)).some((s) => s.key === `a${seen}`));
+
+  // The later report joins the seen story: with the same fact it stays away, with a new one it returns.
+  const [story] = await sql<{ id: number }[]>`INSERT INTO stories (public_id, title) VALUES (gen_random_uuid(), 'Sprawa') RETURNING id`;
+  await sql`UPDATE publications SET story_id = ${story!.id}, fact_id = NULL WHERE article_id IN (${seen}, ${again})`;
+  const facts = await sql<{ id: number }[]>`INSERT INTO facts (public_id, story_id, title) VALUES (gen_random_uuid(), ${story!.id}, 'fakt 1'), (gen_random_uuid(), ${story!.id}, 'fakt 2') RETURNING id`;
+  await sql`UPDATE publications SET fact_id = ${facts[0]!.id} WHERE article_id IN (${seen}, ${again})`;
+  assert.ok(!(await news.since(boundary)).some((s) => s.key === `s${story!.id}`));
+  await sql`UPDATE publications SET fact_id = ${facts[1]!.id} WHERE article_id = ${again}`;
+  const back = (await news.since(boundary)).find((s) => s.key === `s${story!.id}`);
+  assert.equal(back?.update, true);
+});
+
+test("without the login only the empty page and the health check answer", async () => {
+  const { gate, registerRoutes } = await import("../api/routes.ts");
+  const Fastify = (await import("fastify")).default;
+  const app = Fastify();
+  app.addHook("onRequest", gate);
+  registerRoutes(app);
+  const status = async (url: string, headers: Record<string, string> = {}) => (await app.inject({ url, headers })).statusCode;
+  const closed = ["/api/pressroom/news", "/api/pressroom/status", "/api/pressroom/models", "/api/pressroom/sources", "/api/pressroom/settings"];
+  for (const url of closed) assert.equal(await status(url), 401, url);
+  for (const url of ["/api/public/items", "/feed.xml", "/mcp", "/sitemap.xml", "/robots.txt", "/admin", "/media/x", "/og/x.png"]) assert.equal(await status(url), 404, url);
+  // With a login in front: only the proxy's header counts, and no password can be set from inside the network.
+  process.env.PRESSROOM_GATE_SECRET = "gate-secret-0123456789abcdef";
+  assert.equal(await status("/api/pressroom/status", { "x-pressroom-gate": "zle" }), 401);
+  assert.equal(await status("/api/pressroom/status", { "x-pressroom-gate": "gate-secret-0123456789abcdef" }), 200);
+  const setup = await app.inject({ method: "POST", url: "/api/pressroom/setup", headers: { "x-pressroom": "1" }, payload: { password: "bardzo-dlugie-haslo" } });
+  assert.equal(setup.statusCode, 400);
+  const listed = await app.inject({ url: "/api/pressroom/models", headers: { "x-pressroom-gate": "gate-secret-0123456789abcdef" } });
+  assert.ok(!listed.body.includes("dobry-klucz") && !listed.body.includes("key_enc"));
+  delete process.env.PRESSROOM_GATE_SECRET;
+  await app.close();
 });

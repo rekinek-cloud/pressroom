@@ -15,7 +15,9 @@ function answer(system, user) {
   if (/"zakres"/.test(system)) return { zakres: "single", fakt: { title: headline(user), subject: headline(user).split(" ")[0], action: "publikuje", object: headline(user).slice(0, 40), occurredAt: null }, podmioty: [] };
   if (/"zdania"/.test(system)) return { zdania: [{ tekst: "To jest próbne streszczenie okresu nieobecności.", nr: 1 }] };
   const ids = [...new Set(user.match(/\bC\d\b/g) ?? ["C1"])];
-  return { decisions: ids.map((id) => ({ id, relation: "UNRELATED", confidence: 0.9 })) };
+  // Two reports marked PARA are the same event; everything else is unrelated.
+  const same = (user.match(/PARA/g)?.length ?? 0) > 1;
+  return { decisions: ids.map((id) => ({ id, relation: same ? "SAME_OCCURRENCE" : "UNRELATED", confidence: 0.95 })) };
 }
 
 // The last request sent for each task, so a test can see what a setting changed in it.

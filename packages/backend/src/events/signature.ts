@@ -222,6 +222,13 @@ const GENERIC_SUBJECT_WORDS = new Set([
 const familyReCache = new WeakMap<IndustryGroupingPack, RegExp | null>();
 const researchOrgReCache = new WeakMap<IndustryGroupingPack, ReadonlyArray<readonly [string, RegExp]>>();
 
+let defaultPack: IndustryGroupingPack = GROUPING_PACK;
+
+/** A deployment that is not about one industry replaces the name dictionaries (the pack of industry/taxonomy.ts). */
+export function setGroupingPack(pack: IndustryGroupingPack): void {
+  defaultPack = pack;
+}
+
 function productVersionRegex(pack: IndustryGroupingPack): RegExp | null {
   if (familyReCache.has(pack)) return familyReCache.get(pack)!;
   if (!pack.productFamilies.length) {
@@ -261,7 +268,7 @@ export function safeSliceCodePoints(text: string, maxUnits: number): string {
   return text.slice(0, end);
 }
 
-export function isRollingUrl(url: string | null | undefined, pack: IndustryGroupingPack = GROUPING_PACK): boolean {
+export function isRollingUrl(url: string | null | undefined, pack: IndustryGroupingPack = defaultPack): boolean {
   if (!url) return false;
   const lower = url.trim().toLowerCase();
   return pack.rollingUrlPrefixes.some((prefix) => {
@@ -402,7 +409,7 @@ function extractEnWordTokens(text: string): Set<string> {
   return out;
 }
 
-export function extractSignature(item: SignatureInput, pack: IndustryGroupingPack = GROUPING_PACK): CanonicalSignature {
+export function extractSignature(item: SignatureInput, pack: IndustryGroupingPack = defaultPack): CanonicalSignature {
   const titleOrig = item.title ?? "";
   const titleZh = item.titleZh ?? "";
   const summary = item.summaryZh ?? item.bodyHead ?? "";

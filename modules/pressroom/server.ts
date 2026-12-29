@@ -13,7 +13,11 @@ const { gate, registerRoutes } = await import("./api/routes.ts");
 const { applyModels } = await import("./backend/models.ts");
 const { runBackupIfDue, started, stopped, watch } = await import("./backend/ops.ts");
 const { prompt } = await import("./backend/prompts.ts");
+const { setGroupingPack } = await import("@aihot/backend/events/signature");
 const { reserve, settle } = await import("./backend/spend.ts");
+
+// No subject is assumed: the dictionaries of company and product names of the industry pack are not used.
+setGroupingPack({ entities: [], productFamilies: [], hostSurfaces: [], benchmarks: [], researchOrgs: [], rollingUrlPrefixes: [] });
 
 let timer: NodeJS.Timeout | undefined;
 

@@ -1,3 +1,4 @@
+23
 USTAWIENIE|dailyLimitPln|10 zł: wpis opracowany|0 zł|nic nie wychodzi do modelu, pasek „limit dzienny”; po przywróceniu 10 zł ten sam wpis opracowany
 USTAWIENIE|monthlyLimitPln|200 zł: opracowuje|0 zł|nic nie wychodzi do modelu, pasek „limit miesięczny”
 USTAWIENIE|warnPercent|80%: przy 2 zł z 10 zł bez ostrzeżenia|10%|pasek „zbliżasz się do limitu”

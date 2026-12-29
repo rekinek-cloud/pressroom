@@ -1,0 +1,22 @@
+// M4/M5 and "Rozdziel": one story from two newsrooms, then split.
+import { chromium } from "/app/node_modules/playwright-core/index.mjs";
+const base = process.env.BASE;
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "pl-PL", extraHTTPHeaders: { "X-Pressroom-Gate": process.env.GATE } });
+const note = (t) => console.log("-", t.replace(/\s+/g, " "));
+await page.goto(`${base}/`, { waitUntil: "networkidle" });
+const card = page.locator("[data-sprawa]").filter({ hasText: "2 źródła" }).first();
+await card.waitFor();
+note(`na krótkiej liście: ${await card.innerText()}`);
+await page.screenshot({ path: "/out/proba/m4-lista.png" });
+await card.getByRole("heading").getByRole("link").click();
+await page.getByRole("heading", { name: "Kto o tym pisze" }).waitFor();
+await page.screenshot({ path: "/out/proba/m4-sprawa.png", fullPage: true });
+await page.getByRole("button", { name: "Rozdziel", exact: true }).first().click();
+await page.getByRole("button", { name: "Tak, rozdziel" }).click();
+await page.getByRole("button", { name: "Tak, rozdziel" }).waitFor({ state: "hidden" });
+await page.waitForTimeout(3000);
+await page.reload({ waitUntil: "networkidle" });
+note(`po rozdzieleniu wpisów w tej sprawie: ${await page.locator('li [data-slot="card"]').count()}`);
+await page.screenshot({ path: "/out/proba/m4-po-rozdzieleniu.png", fullPage: true });
+await browser.close();

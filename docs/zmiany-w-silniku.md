@@ -14,6 +14,8 @@ Silnik: KKKKhazix/AIHOT, commit `bdccb1ad078d7f775fbf6de3e4a68de7262726b4`. Poza
 | `apps/api/src/main.ts` | przy bramce nie startują strony czytelników, ich pamięć podręczna i kopie strony głównej | Etap 1 nie ma stron publicznych |
 | `apps/worker/src/schedules.ts` | pomija wyłączone zadania | Raporty, tłumaczenia na angielski, IndexNow, Baidu, powiadomienia i ikony nie działają |
 | `packages/backend/src/sources/dates.ts` | domyślną strefę dat bez strefy można ustawić (było +08:00) | Strefa nie jest wpisana na stałe |
+| `packages/backend/src/events/signature.ts` | słownik nazw do łączenia spraw można podmienić (`setGroupingPack`) | Moduł podaje pusty: pressroom nie zakłada żadnej dziedziny. `industry/` zostaje bez zmian, bo na nim stoją testy silnika; kategorie i tagi branżowe nie są u nas używane |
+| `scripts/codex/` | skrypt odbioru z verbaminda (nazwa obrazu zmieniona) | Zlecenie |
 | `site/modules/server.ts`, `site/package.json` | włączony moduł `pressroom` | Tak silnik podłącza moduły |
 | `Dockerfile` | kopiuje `package.json` modułu i buduje jego ekrany | Obraz z modułem |
 | `.env.example` | zmienne `PRESSROOM_*` | Wymaga tego test silnika |

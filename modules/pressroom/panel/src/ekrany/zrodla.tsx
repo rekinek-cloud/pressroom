@@ -191,7 +191,7 @@ export function DodajZrodlo() {
           <Card className="gap-2 py-4">
             <CardContent className="flex flex-col gap-2 px-4">
               <h2 className="text-xl [font-weight:var(--pismo-h3-waga)]">Ostatnie wpisy</h2>
-              {opcja.undated ? <Komunikat rodzaj="uwaga">Te wpisy nie mają dat. Czas na ekranie będzie czasem pobrania.</Komunikat> : null}
+              {opcja.undated ? <Komunikat rodzaj="uwaga">Te wpisy nie mają daty publikacji. Czas na ekranie będzie czasem pobrania.</Komunikat> : null}
               <ul className="flex flex-col gap-2">
                 {opcja.items.map((i) => (
                   <li key={i.url}>
