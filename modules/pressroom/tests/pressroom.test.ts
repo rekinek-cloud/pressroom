@@ -673,11 +673,21 @@ test("settings of the advanced group", async () => {
   const { GRAY_MIN_CONF } = await import("@aihot/backend/events/group");
   const { RETRY } = await import("@aihot/backend/jobs/content");
   const materials = await import("@aihot/backend/content/materials");
+  const relate = await import("@aihot/backend/events/relate");
+  const { SIGNAL_MIN_CONF } = await import("@aihot/backend/events/signals");
+  const { EMBED_INPUT } = await import("@aihot/backend/providers/embeddings");
   const live: [string, () => unknown, number | string, unknown][] = [
     ["grayOccurrence", () => GRAY_MIN_CONF.occurrence, 0.9, 0.9], ["grayStory", () => GRAY_MIN_CONF.story, 0.9, 0.9],
     ["retryMinutes", () => RETRY.minutes.join(), "1, 2", "1,2"], ["badAnswers", () => RETRY.badAnswers, 5, 5],
     ["extractRetries", () => RETRY.extract, 2, 2], ["outageMinutes", () => RETRY.outageMinutes, 30, 30],
     ["staleOnDiscoveryHours", () => materials.STALE_ON_DISCOVERY_MS, 24, 86_400_000],
+    ["tieConfidence", () => relate.TIE_MIN_CONFIDENCE, 0.9, 0.9],
+    ["developmentConfidence", () => relate.RELATE_MIN_CONF.development, 0.9, 0.9],
+    ["reactionConfidence", () => relate.RELATE_MIN_CONF.reaction, 0.9, 0.9],
+    ["sameOccurrenceConfidence", () => relate.RELATE_MIN_CONF.sameOccurrence, 0.9, 0.9],
+    ["signalOccurrenceConfidence", () => SIGNAL_MIN_CONF.occurrence, 0.9, 0.9],
+    ["signalStoryConfidence", () => SIGNAL_MIN_CONF.story, 0.9, 0.9],
+    ["embedChars", () => EMBED_INPUT.chars, 500, 500],
     ...Object.keys(THRESHOLDS).filter((k) => SETTINGS.some((s) => s.key === `th_${k}`)).map((k): [string, () => unknown, number, number] => {
       const def = SETTINGS.find((s) => s.key === `th_${k}`)!;
       const value = def.max === 1 ? 0.5 : Number(def.default) + 1;
@@ -908,6 +918,33 @@ test("a changed weight of a source works on new reports only (B10)", async () =>
   assert.notEqual((await news.storyDetail(`a${before}`)).story.badge, "Źródło pierwotne");
   assert.equal((await news.storyDetail(`a${after}`)).story.badge, "Źródło pierwotne");
   await sql`UPDATE sources SET tier = 'T2' WHERE id = 's1'`;
+});
+
+test("a source without dates: what the first list held is not news later", async () => {
+  const { collectSource } = await import("@aihot/backend/sources/collect");
+  const { config } = await import("@aihot/backend/config");
+  config.allowPrivateNetworkFetch = true;
+  let items = Array.from({ length: 75 }, (_, i) => i + 1);
+  const feed = createServer((_req, res) => {
+    res.setHeader("content-type", "application/rss+xml");
+    res.end(`<rss version="2.0"><channel><title>Bez dat</title>${items.map((i) => `<item><title>Wpis numer ${i} bez daty</title><link>https://bezdat.example/${i}</link></item>`).join("")}</channel></rss>`);
+  });
+  await new Promise<void>((resolve) => feed.listen(0, "127.0.0.1", () => resolve()));
+  await saveSetting("newSourceMinutes", 90);
+  const added = await sources.addSource({ name: "Bez dat", kind: "rss", weight: "media", config: { feedUrl: `http://127.0.0.1:${(feed.address() as { port: number }).port}/rss` } } as never);
+  const [row] = await sql<{ interval_minutes: number }[]>`SELECT interval_minutes FROM sources WHERE id = ${added.id}`;
+  assert.equal(row!.interval_minutes, 90);
+  await resetSetting("newSourceMinutes");
+  prove("newSourceMinutes", 30, 90, "nowe źródło dostaje ten odstęp");
+  const counts = async () => (await sql<{ all: number; news: number }[]>`
+    SELECT count(*)::int AS all, count(*) FILTER (WHERE NOT backfill)::int AS news FROM articles WHERE source_id = ${added.id}`)[0]!;
+  await collectSource(added.id, { force: true });
+  await collectSource(added.id, { force: true });
+  assert.deepEqual({ ...(await counts()) }, { all: 5, news: 0 });
+  items = [76, ...items];
+  await collectSource(added.id, { force: true });
+  assert.deepEqual({ ...(await counts()) }, { all: 6, news: 1 });
+  feed.close();
 });
 
 test("every setting of the panel has its proof here", () => {

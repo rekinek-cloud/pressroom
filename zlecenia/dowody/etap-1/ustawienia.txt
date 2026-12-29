@@ -1,7 +1,7 @@
 USTAWIENIE|dailyLimitPln|10 zł: wpis opracowany|0 zł|nic nie wychodzi do modelu, pasek „limit dzienny”; po przywróceniu 10 zł ten sam wpis opracowany
 USTAWIENIE|monthlyLimitPln|200 zł: opracowuje|0 zł|nic nie wychodzi do modelu, pasek „limit miesięczny”
 USTAWIENIE|warnPercent|80%: przy 2 zł z 10 zł bez ostrzeżenia|10%|pasek „zbliżasz się do limitu”
-USTAWIENIE|usdPln|3,7: opracowanie 0.000476 zł|7,4|to samo opracowanie 0.000952 zł
+USTAWIENIE|usdPln|3,7: opracowanie 0.000485 zł|7,4|to samo opracowanie 0.000969 zł
 USTAWIENIE|language|polecenie prosi o „polski”|słowacki|następne polecenie prosi o „słowacki”
 USTAWIENIE|topics|lista 12 tematów|Opakowania, Inne|model dostaje tylko te dwa tematy
 USTAWIENIE|secondVote|włączona: 2 oceny przy progu|wyłączona|1 ocena
@@ -33,6 +33,13 @@ USTAWIENIE|badAnswers|3|5|silnik od razu liczy z nową wartością
 USTAWIENIE|extractRetries|3|2|silnik od razu liczy z nową wartością
 USTAWIENIE|outageMinutes|15|30|silnik od razu liczy z nową wartością
 USTAWIENIE|staleOnDiscoveryHours|172800000|24|silnik od razu liczy z nową wartością
+USTAWIENIE|tieConfidence|0.8|0.9|silnik od razu liczy z nową wartością
+USTAWIENIE|developmentConfidence|0.82|0.9|silnik od razu liczy z nową wartością
+USTAWIENIE|reactionConfidence|0.82|0.9|silnik od razu liczy z nową wartością
+USTAWIENIE|sameOccurrenceConfidence|0.78|0.9|silnik od razu liczy z nową wartością
+USTAWIENIE|signalOccurrenceConfidence|0.78|0.9|silnik od razu liczy z nową wartością
+USTAWIENIE|signalStoryConfidence|0.82|0.9|silnik od razu liczy z nową wartością
+USTAWIENIE|embedChars|2000|500|silnik od razu liczy z nową wartością
 USTAWIENIE|th_factAutoCos|0.878|0.5|silnik od razu liczy z nową wartością
 USTAWIENIE|th_factAutoPvCos|0.858|0.5|silnik od razu liczy z nową wartością
 USTAWIENIE|th_factAutoUltraCos|0.905|0.5|silnik od razu liczy z nową wartością
@@ -49,6 +56,19 @@ USTAWIENIE|th_storyAutoPvCos|0.772|0.5|silnik od razu liczy z nową wartością
 USTAWIENIE|th_storyGrayCos|0.754|0.5|silnik od razu liczy z nową wartością
 USTAWIENIE|th_storyGraySim|0.34|0.5|silnik od razu liczy z nową wartością
 USTAWIENIE|th_storyMaxDays|60|61|silnik od razu liczy z nową wartością
+USTAWIENIE|th_signalMinCos|0.735|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_signalAutoCos|0.886|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_signalAutoMargin|0.06|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_signalLaunchBoostCos|0.79|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_selectionMinCos|0.62|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_selectionDeepBodyCos|0.85|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_independentEchoCos|0.81|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_diffOccSim|0.45|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_sparseGraySim|0.3|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_storyPvSim|0.25|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_signalSparseMin|0.34|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_signalPvMaxCos|0.8|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_storyWordsSim|0.22|0.5|silnik od razu liczy z nową wartością
 USTAWIENIE|temp_ocena|0,1|0,7|tyle dostaje model
 USTAWIENIE|len_ocena|domyślna|1333|tyle dostaje model
 USTAWIENIE|temp_pisanie|0,1|0,7|tyle dostaje model
@@ -73,3 +93,4 @@ USTAWIENIE|providerSuggestions|trzy podpowiedzi|Mój = …|ekran modeli pokazuje
 USTAWIENIE|sessionDays|30 dni|2|logowanie wygasa po 2 dniach
 USTAWIENIE|loginMaxFailures|10|3|czwarta próba zablokowana
 USTAWIENIE|loginLockMinutes|15 min: po 10 min nadal blokada|5|po 10 min można się zalogować
+USTAWIENIE|newSourceMinutes|30|90|nowe źródło dostaje ten odstęp

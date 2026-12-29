@@ -1,5 +1,6 @@
 // Collection run for one source: fetch listing → filter → store material → enqueue processing.
 // A failed fetch never advances the success cursor; the source's health reflects consecutive failures.
+import { engineOverrides } from "../modules.ts";
 import { ALERTS } from "@aihot/site";
 import { forEachConcurrent, HttpStatusError } from "../lib/http-fetch.ts";
 import { sql, type Db } from "../db.ts";
@@ -511,6 +512,10 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
     }
     found = candidates.length;
     candidates = await listingEntries(source, candidates);
+    // What the first import listed and left out stays known: a list without dates would otherwise bring it back as news.
+    const leftOut = new Set<string>(engineOverrides().remembersFirstListing ? source.cursor?.leftOut as string[] | undefined ?? [] : []);
+    candidates = candidates.filter((c) => !leftOut.has(c.identityKey!));
+    const listedNow = candidates.map((c) => c.identityKey!);
     // Admission of old archive entries and detail recovery both need the same stored identities.
     // A later date correction must still reach material that was already admitted without a date.
     const known = d || (!firstImport && source.kind !== "x_search")
@@ -519,6 +524,10 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
     candidates = candidates.filter(byListing);
     // First import of a new source: bounded, and archived by source time (never "today", never pushed).
     if (firstImport) candidates = candidates.slice(0, Number(source.config._aihot?.initialBackfillLimit ?? 30));
+    if (firstImport && engineOverrides().remembersFirstListing) {
+      const taken = new Set(candidates.map((c) => c.identityKey!));
+      nextCursor.leftOut = listedNow.filter((key) => !taken.has(key));
+    }
     const reads = await enrichDetails(candidates, source, known, {
       budget: Number(d?.maxFetches ?? 0), admits,
       after: source.cursor?.detailRules === rules ? source.cursor?.detailAfter : undefined,

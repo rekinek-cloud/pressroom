@@ -44,6 +44,7 @@ export default defineServerModule({
     groupingWaits: true,
     // Set on arrival, so that a new report without a date does not queue behind the whole backlog.
     undatedIsNews: true,
+    remembersFirstListing: true,
     disabledSchedules: [
       "content.translate", "content.english", "reports.compose", "reports.notify", "seo.indexnow", "seo.baidu-push",
       "feedback.forward", "ops.alerts", "ops.digest", "ops.weekly", "ops.backup", "sources.x-renames", "sources.icons",

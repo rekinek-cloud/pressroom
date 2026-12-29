@@ -252,15 +252,15 @@ export function sameOccurrence(cands: CandidateView[], verdicts: Map<number, Ver
 export const developmentAnchor = (c: CandidateView) => c.storyRoot || c.storyMain;
 
 /** Strict confidence-gated development attachment (>= 0.82, eliminating legacy zero-confidence snowballs). */
-export function storyForDevelopment(cands: CandidateView[], verdicts: Map<number, Verdict>, minConfidence = 0.82): CandidateView | null {
+export function storyForDevelopment(cands: CandidateView[], verdicts: Map<number, Verdict>, minConfidence = RELATE_MIN_CONF.development): CandidateView | null {
   return cands
     .filter((c) => developmentAnchor(c) && verdicts.get(c.factId)?.relation === "SAME_STORY" && (verdicts.get(c.factId)?.confidence ?? 0) >= minConfidence)
     .sort((a, b) => b.score - a.score)[0] ?? null;
 }
 
-export function signalTarget(cands: CandidateView[], verdicts: Map<number, Verdict>, minReactionConfidence = 0.82): CandidateView | null {
+export function signalTarget(cands: CandidateView[], verdicts: Map<number, Verdict>, minReactionConfidence = RELATE_MIN_CONF.reaction): CandidateView | null {
   return (
-    sameOccurrence(cands, verdicts).filter((c) => (verdicts.get(c.factId)?.confidence ?? 0) >= 0.78)[0] ??
+    sameOccurrence(cands, verdicts).filter((c) => (verdicts.get(c.factId)?.confidence ?? 0) >= RELATE_MIN_CONF.sameOccurrence)[0] ??
     cands
       .filter((c) => verdicts.get(c.factId)?.relation === "SAME_STORY" && verdicts.get(c.factId)!.confidence >= minReactionConfidence)
       .sort((a, b) => b.score - a.score)[0] ??
@@ -269,7 +269,12 @@ export function signalTarget(cands: CandidateView[], verdicts: Map<number, Verdi
 }
 
 /** How sure a relation must be before a report counts as evidence that two stories are one. */
-export const TIE_MIN_CONFIDENCE = 0.8;
+export let TIE_MIN_CONFIDENCE = 0.8;
+/** The other confidence bars of this file; a module may set them, with the one above. */
+export const RELATE_MIN_CONF = { development: 0.82, reaction: 0.82, sameOccurrence: 0.78 };
+export function setTieMinConfidence(value: number): void {
+  TIE_MIN_CONFIDENCE = value;
+}
 
 /** The relations that tie a report to a candidate: the same occurrence, or a direct development of it. */
 export const TIE_RELATIONS: Relation[] = ["SAME_OCCURRENCE", "SAME_STORY"];

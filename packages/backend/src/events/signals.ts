@@ -111,8 +111,8 @@ function enqueueSignalEmbed(id: string, text: string, waitMs: number, solo = fal
 // Micro-batcher for 10-post hot_signal gray-zone LLM arbitration
 
 const MAX_SIGNAL_LLM_BATCH = 10;
-const SIGNAL_SAME_OCC_MIN_CONF = 0.78;
-const SIGNAL_SAME_STORY_MIN_CONF = 0.82;
+/** How sure the model must be before a discussion post counts for a story; a module may set it. */
+export const SIGNAL_MIN_CONF = { occurrence: 0.78, story: 0.82 };
 
 interface SignalLlmItemOutcome {
   target: { factId: number; storyId: number } | null;
@@ -231,7 +231,7 @@ async function runSignalLlmBatch(batch: LlmWaiter[]): Promise<void> {
     }
     const allowedFactIds = new Set(waiter.post.candidateFactIds);
     const matchedCand = item.target ? keyToCandidate.get(item.target) : undefined;
-    const minConf = item.relation === "SAME_OCCURRENCE" ? SIGNAL_SAME_OCC_MIN_CONF : SIGNAL_SAME_STORY_MIN_CONF;
+    const minConf = item.relation === "SAME_OCCURRENCE" ? SIGNAL_MIN_CONF.occurrence : SIGNAL_MIN_CONF.story;
     const accepted =
       matchedCand
       && allowedFactIds.has(matchedCand.factId)

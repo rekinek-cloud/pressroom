@@ -33,3 +33,8 @@ Ekrany modułu leżą w `modules/pressroom/panel/`, nie w `web/`: folder `web` s
 
 - `packages/backend/src/events/grouping-state.ts`: przy `groupingWaits` odmowa dostawcy (poza filtrem treści) i brak modelu zostawiają łączenie jako czekające. Dlaczego: wpisy zostawały niepołączone na stałe po złym kluczu lub braku pieniędzy.
 - `packages/backend/src/content/materials.ts`, `modules.ts`: `undatedIsNews` — wpis bez daty nie dostaje znacznika archiwum przy przyjęciu. Dlaczego: nowe wpisy (Bankier.pl) stawały w kolejce za całymi zaległościami.
+
+## Uzupełnienie domknięcia (E1, E2)
+
+- `sources/collect.ts`, `modules.ts`: `remembersFirstListing` — to, co było na liście przy pierwszym pobraniu i nie weszło, zostaje zapamiętane w kursorze źródła. Dlaczego: listy bez dat wracały jako nowości.
+- `events/graph.ts`, `events/relate.ts`, `events/signals.ts`, `providers/embeddings.ts`: progi i długość tekstu do podobieństwa w obiektach, które ustawia moduł (wartości domyślne bez zmian). Dlaczego: zasada „zero wartości na stałe”.

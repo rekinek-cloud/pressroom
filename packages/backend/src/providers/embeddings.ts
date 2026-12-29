@@ -19,6 +19,9 @@ import { sql } from "../db.ts";
 import { sha256 } from "../lib/ids.ts";
 import { assertAccepted, completeReceipt, ModelOutputError, ModelUnavailableError, paidRequest, rejectReceivedResponse } from "./receipts.ts";
 
+/** How much of a text goes to the model of likeness; a module may set it. */
+export const EMBED_INPUT = { chars: 2000 };
+
 export { decodeInt8Vector, dotInt8, encodeInt8Vector, type Int8Vector };
 
 let own = false;
@@ -153,7 +156,7 @@ async function storedInt8Vectors(items: Array<{ id: string }>, hashes: Map<strin
 
 /** Buys and stores one batch's editorial vectors inline in `vec_i8` (0 TOAST). */
 async function fillBatch(batch: Array<{ id: string; text: string }>, hashes: Map<string, string>, out: Map<string, Int8Vector>, attemptTag?: string): Promise<void> {
-  const { vectors, receiptId } = await embedBatch(batch.map((b) => b.text.slice(0, 2000)), `article:${batch[0]!.id}`, attemptTag);
+  const { vectors, receiptId } = await embedBatch(batch.map((b) => b.text.slice(0, EMBED_INPUT.chars)), `article:${batch[0]!.id}`, attemptTag);
   if (!vectors) {
     const now = await storedInt8Vectors(batch, hashes);
     for (const [id, vector] of now) out.set(id, vector);
@@ -248,9 +251,9 @@ export async function embedTextsEphemeral(items: Array<{ id: string; text: strin
   const buy = [...missingByHash.values()];
   for (let i = 0; i < buy.length; i += 10) {
     const batch = buy.slice(i, i + 10);
-    let { vectors, receiptId } = await embedBatch(batch.map((b) => b.text.slice(0, 2000)), `signal-batch:${batch[0]!.id}`);
+    let { vectors, receiptId } = await embedBatch(batch.map((b) => b.text.slice(0, EMBED_INPUT.chars)), `signal-batch:${batch[0]!.id}`);
     if (!vectors) {
-      ({ vectors, receiptId } = await embedBatch(batch.map((b) => b.text.slice(0, 2000)), `signal-batch:${batch[0]!.id}`, `again:${receiptId}`));
+      ({ vectors, receiptId } = await embedBatch(batch.map((b) => b.text.slice(0, EMBED_INPUT.chars)), `signal-batch:${batch[0]!.id}`, `again:${receiptId}`));
     }
     await completeReceipt(sql, receiptId, "data");
     if (vectors) {

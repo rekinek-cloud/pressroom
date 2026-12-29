@@ -233,7 +233,7 @@ export async function addSource(input: NewSource, cfg?: Settings): Promise<{ id:
   const id = slug(name);
   const result = await createSource({
     id, name, kind: input.kind, config, tier: WEIGHTS[input.weight], owner_entity_id: publisherOf(site),
-    interval_minutes: Math.max(Number(c.minIntervalMinutes), 30), site_fulltext: false,
+    interval_minutes: Math.max(Number(c.minIntervalMinutes), Number(c.newSourceMinutes)), site_fulltext: false,
   }, "wlasciciel");
   if (!result.created) return { id: result.duplicate.id, duplicate: { id: result.duplicate.id, name: result.duplicate.name } };
   await sql`INSERT INTO pr_source_meta (source_id, grp, terms, site_url, origin)

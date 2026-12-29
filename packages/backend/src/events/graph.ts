@@ -39,6 +39,13 @@ export const THRESHOLDS = {
   selectionMinCos: 0.62,
   selectionDeepBodyCos: 0.850,
   independentEchoCos: 0.810,
+  // Word likeness used where one side has no vector, or the details differ.
+  diffOccSim: 0.45,
+  sparseGraySim: 0.30,
+  storyPvSim: 0.25,
+  signalSparseMin: 0.34,
+  signalPvMaxCos: 0.80,
+  storyWordsSim: 0.22,
 } as const;
 
 export interface IndexedFact {
@@ -281,7 +288,7 @@ export function evaluateFactAttach(
     if (compat.worstLevel === "DIFF_OCC") {
       if (
         dtHours <= THRESHOLDS.factGrayMaxHours
-        && (hasBothVec ? cos >= THRESHOLDS.diffOccFactGrayCos : bestSim >= 0.45)
+        && (hasBothVec ? cos >= THRESHOLDS.diffOccFactGrayCos : bestSim >= THRESHOLDS.diffOccSim)
       ) {
         grayCandidates.push(entry);
       }
@@ -293,7 +300,7 @@ export function evaluateFactAttach(
     if (!hasBothVec) {
       if (sharedArtifact && dtHours <= THRESHOLDS.factMaxHours) {
         autoEdges.push({ weight: 1.0, factId: cand.factId, fact: cand });
-      } else if ((sharedArtifact || bestSim >= 0.30 || sharedPv) && dtHours <= THRESHOLDS.factGrayMaxHours) {
+      } else if ((sharedArtifact || bestSim >= THRESHOLDS.sparseGraySim || sharedPv) && dtHours <= THRESHOLDS.factGrayMaxHours) {
         grayCandidates.push(entry);
       }
       continue;
@@ -416,7 +423,7 @@ export function evaluateStoryAttach(
     if (coreSig.action === "LAUNCH" && query.action === "LAUNCH") {
       const dualLaunchGray =
         (hasBothVec && cos >= THRESHOLDS.storyGrayCos && (sharedPv || nonEnt >= 2))
-        || (!hasBothVec && ((sharedPv && sim >= 0.25) || (sim >= THRESHOLDS.storyGraySim && nonEnt >= 3)));
+        || (!hasBothVec && ((sharedPv && sim >= THRESHOLDS.storyPvSim) || (sim >= THRESHOLDS.storyGraySim && nonEnt >= 3)));
       if (dualLaunchGray) {
         grayCandidates.push({ storyId: core.storyId, coreFactId: core.factId, cos, sim });
       }
@@ -442,7 +449,7 @@ export function evaluateStoryAttach(
 
     const isGray =
       (hasBothVec && cos >= THRESHOLDS.storyGrayCos && (sharedPv || nonEnt >= 2))
-      || (!hasBothVec && ((sharedPv && sim >= 0.25) || (sim >= THRESHOLDS.storyGraySim && nonEnt >= 3)));
+      || (!hasBothVec && ((sharedPv && sim >= THRESHOLDS.storyPvSim) || (sim >= THRESHOLDS.storyGraySim && nonEnt >= 3)));
     if (isGray) {
       grayCandidates.push({ storyId: core.storyId, coreFactId: core.factId, cos, sim });
     }
@@ -523,7 +530,7 @@ export function evaluateSignalAttach(
     const sharedPv = hasSharedSpecificSlot(sig, coreSig, ["PV:", "AD:", "A:"]);
     const hasBothVec = vec !== null && hasFactVec(core);
     const score = hasBothVec ? factCosine(vec, core) : bilingualSim(sig, coreSig);
-    const minBar = hasBothVec ? THRESHOLDS.signalMinCos : 0.34;
+    const minBar = hasBothVec ? THRESHOLDS.signalMinCos : THRESHOLDS.signalSparseMin;
     if (score >= minBar) {
       scored.push({ storyId: core.storyId, factId: core.factId, score, core, sharedPv, hasVec: hasBothVec, conflict: level, conflictReason: reason });
     }
@@ -552,7 +559,7 @@ export function evaluateSignalAttach(
   // sharing the same product-version sits in top-5 (>= 0.78), defer to LLM (or never let listing hijack).
   if (!best.core.hasLaunch) {
     const launchRival = scored.slice(1, 5).find(
-      (c) => c.core.hasLaunch && c.sharedPv && (c.hasVec ? c.score >= THRESHOLDS.signalLaunchBoostCos : c.score >= 0.34),
+      (c) => c.core.hasLaunch && c.sharedPv && (c.hasVec ? c.score >= THRESHOLDS.signalLaunchBoostCos : c.score >= THRESHOLDS.signalSparseMin),
     );
     if (launchRival) {
       return { kind: "GRAY_SIGNAL", topCandidates: [launchRival, best, ...scored.slice(1, 3).filter((x) => x !== launchRival)].slice(0, 3).map(({ storyId, factId, score }) => ({ storyId, factId, score })) };
@@ -651,18 +658,18 @@ export function runOfflineCgUf(
       const spv = hasSharedSpecificSlot(sig, sv, ["PV:", "AD:", "A:"]);
       const dtH = sig.effMs !== null && sv.effMs !== null ? Math.abs(sig.effMs - sv.effMs) / 3_600_000 : 999;
       if (level === "DIFF_OCC") {
-        if (dtH <= THRESHOLDS.factGrayMaxHours && (hasBothVec ? cos >= THRESHOLDS.diffOccFactGrayCos : sp >= 0.45)) hasFactGray = true;
-        else if (hasBothVec && ((cos >= THRESHOLDS.storyGrayCos && !spv) || (cos >= THRESHOLDS.signalMinCos && cos < 0.80 && spv))) hasStoryGray = true;
-        else if (!hasBothVec && ((spv && sp >= 0.25) || sp >= THRESHOLDS.storyGraySim)) hasStoryGray = true;
+        if (dtH <= THRESHOLDS.factGrayMaxHours && (hasBothVec ? cos >= THRESHOLDS.diffOccFactGrayCos : sp >= THRESHOLDS.diffOccSim)) hasFactGray = true;
+        else if (hasBothVec && ((cos >= THRESHOLDS.storyGrayCos && !spv) || (cos >= THRESHOLDS.signalMinCos && cos < THRESHOLDS.signalPvMaxCos && spv))) hasStoryGray = true;
+        else if (!hasBothVec && ((spv && sp >= THRESHOLDS.storyPvSim) || sp >= THRESHOLDS.storyGraySim)) hasStoryGray = true;
         continue;
       }
       const sharedArtifact = setsIntersect(sig.artifacts, sv.artifacts);
       if (!hasBothVec) {
         if (sharedArtifact && dtH <= THRESHOLDS.factMaxHours) {
           edges.push({ weight: 1.0, v });
-        } else if ((sharedArtifact || sp >= 0.30 || spv) && dtH <= THRESHOLDS.factGrayMaxHours) {
+        } else if ((sharedArtifact || sp >= THRESHOLDS.sparseGraySim || spv) && dtH <= THRESHOLDS.factGrayMaxHours) {
           hasFactGray = true;
-        } else if ((spv && sp >= 0.25) || sp >= THRESHOLDS.storyGraySim) {
+        } else if ((spv && sp >= THRESHOLDS.storyPvSim) || sp >= THRESHOLDS.storyGraySim) {
           hasStoryGray = true;
         }
         continue;
@@ -689,7 +696,7 @@ export function runOfflineCgUf(
         && dtH <= THRESHOLDS.factGrayMaxHours
       ) {
         hasFactGray = true;
-      } else if (cos >= THRESHOLDS.storyGrayCos && sp >= 0.22) {
+      } else if (cos >= THRESHOLDS.storyGrayCos && sp >= THRESHOLDS.storyWordsSim) {
         hasStoryGray = true;
       }
     }
