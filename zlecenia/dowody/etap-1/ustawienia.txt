@@ -1,0 +1,23 @@
+USTAWIENIE|dailyLimitPln|10 zł: wpis opracowany|0 zł|nic nie wychodzi do modelu, pasek „limit dzienny”; po przywróceniu 10 zł ten sam wpis opracowany
+USTAWIENIE|monthlyLimitPln|200 zł: opracowuje|0 zł|nic nie wychodzi do modelu, pasek „limit miesięczny”
+USTAWIENIE|warnPercent|80%: przy 2 zł z 10 zł bez ostrzeżenia|10%|pasek „zbliżasz się do limitu”
+USTAWIENIE|usdPln|3,7: opracowanie 0.000476 zł|7,4|to samo opracowanie 0.000952 zł
+USTAWIENIE|language|polecenie prosi o „polski”|słowacki|następne polecenie prosi o „słowacki”
+USTAWIENIE|topics|lista 12 tematów|Opakowania, Inne|model dostaje tylko te dwa tematy
+USTAWIENIE|secondVote|włączona: 2 oceny przy progu|wyłączona|1 ocena
+USTAWIENIE|secondVoteBand|1 pkt: 20 pkt od progu to 1 ocena|30 pkt|2 oceny
+USTAWIENIE|scoreThreshold|100: wpis poniżej progu, bez streszczenia|0|ten sam wpis dostaje streszczenie
+USTAWIENIE|writingMode|tylko ważne: poniżej progu sam tytuł|dla wszystkich|ten sam wpis dostaje streszczenie
+USTAWIENIE|freshnessHours|48 godz.: wpis sprzed 60 godz. nie idzie do modelu|100 godz.|ten sam wpis opracowany
+USTAWIENIE|polecenia dla modeli|polecenie początkowe|dopisane zdanie, potem „wróć do początkowej”|model dostaje dopisek od następnego wpisu, po powrocie już nie
+USTAWIENIE|shortListSize|20 spraw na krótkiej liście|30|30 spraw
+USTAWIENIE|singleSourceSlots|5 z jednego źródła|8|8 z jednego źródła
+USTAWIENIE|singleSourceMinScore|od oceny 70: 5 spraw z jednego źródła|93|tylko 2 mają taką ocenę
+USTAWIENIE|visitBreakHours|4 godz.: powrót po 2 godz. to ta sama wizyta|1 godz.|nowa wizyta, granica „od ostatniego razu” się przesuwa
+USTAWIENIE|summaryAfterDays|3 dni: po 2 dniach bez streszczenia|1 dzień|streszczenie nieobecności
+USTAWIENIE|backfillCount|nowe źródło bierze 5 starych wpisów|2|następne bierze 2
+USTAWIENIE|minIntervalMinutes|co 30 min|120 min|nowe źródło co 120 min, starsze są podnoszone przy najbliższym sprawdzeniu (co 5 min)
+USTAWIENIE|silentMinDays|7 dni: źródło ciche od 18 dni jest zgłoszone|30 dni|nie jest zgłoszone
+USTAWIENIE|silentFactor|2 razy: cisza dłuższa niż dwa zwykłe odstępy jest zgłoszona|30 razy|nie jest zgłoszona
+USTAWIENIE|timezone|Europe/Warsaw: 23:30 UTC to już następny dzień|America/New_York|ten sam moment to poprzedni dzień, godzina 18
+USTAWIENIE|sourceUtcOffset|+00:00: „12:00” to 12:00 UTC|+01:00|„12:00” to 11:00 UTC

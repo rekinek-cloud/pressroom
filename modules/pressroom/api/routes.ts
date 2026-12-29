@@ -72,7 +72,7 @@ function file(reply: FastifyReply, name: string, cache: string) {
   return reply.type(TYPES[path.extname(full)] ?? "application/octet-stream").header("Cache-Control", cache).send(createReadStream(full));
 }
 
-async function banner() {
+export async function banner() {
   const cfg = await settings();
   const chosen = await models.activities();
   const list = await models.providers();
@@ -129,6 +129,13 @@ async function modelsScreen() {
   };
 }
 
+async function settingChanged(key: string) {
+  // A newly set daily limit counts from now, also on a day when it was raised by hand.
+  if (key === "dailyLimitPln") await sql`DELETE FROM pr_limit_override`;
+  // A raised limit lets the waiting items through at once.
+  if (/Limit|usdPln|timezone|freshness/.test(key)) await models.wakeWaiting();
+}
+
 export function registerRoutes(app: FastifyInstance): void {
   app.get("/", (_req, reply) => file(reply, "index.html", "no-store"));
   for (const route of ["/logowanie", "/sledzone", "/zapisane", "/archiwum", "/zrodla", "/zrodla/dodaj", "/stan", "/ustawienia", "/ustawienia/:part", "/sprawa/:key"]) {
@@ -182,10 +189,9 @@ export function registerRoutes(app: FastifyInstance): void {
   route("GET", "/settings", async () => ({ sections: SECTIONS, defs: SETTINGS, values: await settings() }));
   route("PUT", "/settings/:key", async ({ params, body }) => {
     await saveSetting(params.key, body.value);
-    // A raised limit lets the waiting items through at once.
-    if (/Limit|usdPln|timezone|freshness/.test(params.key)) await models.wakeWaiting();
+    await settingChanged(params.key);
   });
-  route("DELETE", "/settings/:key", ({ params }) => resetSetting(params.key));
+  route("DELETE", "/settings/:key", async ({ params }) => { await resetSetting(params.key); await settingChanged(params.key); });
 
   route("GET", "/models", modelsScreen);
   route("POST", "/providers", async ({ body }) => {

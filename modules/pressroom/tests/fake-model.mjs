@@ -18,7 +18,10 @@ function answer(system, user) {
   return { decisions: ids.map((id) => ({ id, relation: "UNRELATED", confidence: 0.9 })) };
 }
 
-createServer((req, res) => {
+// The last request sent for each task, so a test can see what a setting changed in it.
+export const seen = [];
+
+export const server = createServer((req, res) => {
   let raw = "";
   req.on("data", (chunk) => { raw += chunk; });
   req.on("end", () => {
@@ -29,6 +32,7 @@ createServer((req, res) => {
       return send(res, 200, { data: MODELS.map((id) => (id === "probny-bez-ceny" || id === "probne-wektory" ? { id } : { id, pricing: { prompt: "0.0000001", completion: "0.0000004" } })) });
     }
     const body = raw ? JSON.parse(raw) : {};
+    if (req.url === "/v1/chat/completions") seen.push(body);
     if (req.url === "/v1/embeddings") {
       const input = [body.input].flat();
       const vector = (text) => {
@@ -45,4 +49,5 @@ createServer((req, res) => {
     }
     send(res, 404, { error: "not found" });
   });
-}).listen(8080);
+});
+if (import.meta.main) server.listen(Number(process.env.PORT ?? 8080));

@@ -133,7 +133,9 @@ export async function since(boundary: Date, until = new Date()): Promise<Story[]
   const fresh = await items(sql`p.article_id IN (SELECT article_id FROM analyses WHERE created_at > ${boundary} AND created_at <= ${until})`, true);
   const newRows = fresh.filter((r) => r.appeared_at > boundary);
   if (!newRows.length) return [];
-  const rows = await items(ofKeys([...new Set(newRows.map((r) => r.key))]), true);
+  // Only a story of several reports can have older ones; a lone report is already here whole.
+  const shared = [...new Set(newRows.filter((r) => r.key.startsWith("s")).map((r) => r.key))];
+  const rows = [...newRows.filter((r) => !r.key.startsWith("s")), ...(shared.length ? await items(ofKeys(shared), true) : [])];
   const facts = new Map<string, { old: Set<number>; added: boolean; seen: boolean }>();
   for (const r of rows) {
     const f = facts.get(r.key) ?? { old: new Set<number>(), added: false, seen: false };

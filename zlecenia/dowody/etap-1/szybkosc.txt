@@ -1,0 +1,10 @@
+próba 1: 454 ms, Od wczoraj, 10:13: 10000 historii
+próba 2: 317 ms, Od wczoraj, 10:13: 10000 historii
+próba 3: 214 ms, Od wczoraj, 10:13: 10000 historii
+próba 4: 312 ms, Od wczoraj, 10:13: 10000 historii
+próba 5: 816 ms, Od wczoraj, 10:13: 10000 historii
+próba 6: 210 ms, Od wczoraj, 10:13: 10000 historii
+próba 7: 207 ms, Od wczoraj, 10:13: 10000 historii
+próba 8: 843 ms, Od wczoraj, 10:13: 10000 historii
+próba 9: 316 ms, Od wczoraj, 10:13: 10000 historii
+próba 10: 812 ms, Od wczoraj, 10:13: 10000 historii
