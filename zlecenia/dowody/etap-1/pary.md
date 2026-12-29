@@ -1,0 +1,63 @@
+# Pary do sprawdzenia łączenia (29.12)
+
+Prawdziwe newsy z 29.12. Pary wybrane po polskich tytułach i streszczeniach, nie po tym, co program sam połączył. „Tak” znaczy, że oba wpisy trafiły do jednej sprawy.
+
+| Grupa | Wynik | Próg |
+|---|---|---|
+| Polsko-angielskie (10) | połączone 7 | — |
+| Chińsko-angielskie (było tylko 7) | połączone 7 | — |
+| Razem o tym samym | 14 z 17 (82%) | 16 z 20 (80%) |
+| Kontrolne: podobne, a różne (10) | błędnie połączone 0 | najwyżej 1 |
+
+Miara nie jest jeszcze domknięta: w newsach z jednego dnia nie znalazłem 10 par chińsko-angielskich. Brakuje 3 par; do sprawdzenia po kilku dniach zbierania.
+
+Niepołączone: serwis torrentowy EZTV; Claude Desktop (wyłączenie mechanizmu i rezygnacje użytkowników, ta sama sprawa, inne fakty); atak USA na Kubę.
+
+## Polsko-angielskie
+
+| Nr | Pierwszy wpis | Drugi wpis | W jednej sprawie |
+|---|---|---|---|
+| 1 | [Antyweb: PlayStation zmienia politykę prywatności. Jest czym się niepokoić](https://antyweb.pl/playstation-zmienia-polityke-prywatnosci-jest-czym-sie-niepokoic) | [Slashdot: PlayStation's Updated Privacy Policy Allows AI Training With No Apparent Opt-Out](https://yro.slashdot.org/story/26/12/29/0033236/playstations-updated-privacy-policy-allows-ai-training-with-no-apparent-opt-out?utm_source=rss1.0mainlinkanon&utm_medium=feed) | tak |
+| 2 | [Puls Biznesu: Trump rezygnuje z podpisu ustawy o chipach AI. Przepisy i tak wejdą w życie](https://www.pb.pl/trump-rezygnuje-z-podpisu-ustawy-o-chipach-ai-przepisy-i-tak-wejda-w-zycie-1272719) | [Slashdot: Trump Will Not Sign China AI Chip Bill But Will Let It Become Law](https://hardware.slashdot.org/story/26/12/28/1546259/trump-will-not-sign-china-ai-chip-bill-but-will-let-it-become-law?utm_source=rss1.0mainlinkanon&utm_medium=feed) | tak |
+| 3 | [Spider's Web: Seagate wyrzucił dysk z "Cyberpunka 2077", który youtuber oddał na gwarancję. Po](https://spidersweb.pl/2026/12/seagate-firecuda-cyberpunk-2077-avrona-afera.html) | [Tom's Hardware: Seagate replaces rare $1,000 Cyberpunk 2077 SSD after YouTube backlash](https://www.tomshardware.com/pc-components/ssds/seagate-replaces-customers-limited-edition-cyberpunk-2077-ssd-after-online-backlash-but-the-original-usd1-000-drive-was-destroyed-along-with-all-data) | tak |
+| 4 | [Spider's Web: OLED-y przekraczają granicę absurdu. 1100 Hz to dopiero początek](https://spidersweb.pl/2026/12/monitor-oled-5k-1100-hz.html) | [Engadget: Samsung is bringing an OLED display to CES with an astounding 1,100Hz refresh ra](https://www.engadget.com/2357835/samsung-is-bringing-an-oled-display-to-ces-with-an-astounding-1100hz-refresh-rate/) | tak |
+| 5 | [Antyweb: Przenośny XBOX z prawdziwego zdarzenia. Zobacz jak wygląda w akcji](https://antyweb.pl/przenosny-xbox-z-prawdziwego-zdarzenia-zobacz-jak-wyglada-w-akcji) | [Tom's Hardware: Modder shrinks Xbox Series S into a coat-pocket handheld that runs GTA VI](https://www.tomshardware.com/video-games/handheld-gaming/modder-shrinks-xbox-series-s-into-a-coat-pocket-handheld-that-runs-gta-vi-packs-a-7-inch-1080p-amoled-screen-and-dual-nvme-ssds) | tak |
+| 6 | [Spider's Web: Nastaw budzik na 4 stycznia. Nad Polską rozbłysną spadające gwiazdy](https://spidersweb.pl/2026/12/kwadrantydy-styczen-2027.html) | [BBC News: 'Fireball' meteor shower to end the year and start 2027](https://www.bbc.co.uk/weather/articles/cmewvj7g5k0xo?at_medium=RSS&at_campaign=rss) | tak |
+| 7 | [Spider's Web: Ściągali seriale, dostawali wirusa. Słynny serwis z torrentami podmienił prawie ](https://spidersweb.pl/2026/12/seriale-wirusy-torrenty-eztv.html) | [Tom's Hardware: Popular torrent site EZTV hijacked with Windows malware](https://www.tomshardware.com/tech-industry/cyber-security/popular-torrent-site-eztv-hijacked-with-windows-malware-498-of-500-tested-listings-affected-some-antivirus-tools-fail-to-flag-it) | nie |
+| 8 | [Puls Biznesu: Wyścig o układy AI zaostrza się. SK Hynix przyspiesza produkcję pamięci HBM4E. S](https://www.pb.pl/wyscig-o-uklady-ai-zaostrza-sie-sk-hynix-przyspiesza-produkcje-pamieci-hbm4e-samsung-i-micron-zwiekszaja-presje-1272768) | [Tom's Hardware: SK hynix starts HBM4E mass production months ahead of Samsung’s reported March t](https://www.tomshardware.com/pc-components/dram/sk-hynix-starts-hbm4e-mass-production-months-ahead-of-samsungs-reported-march-target-32gb-stacks-use-eight-dram-dies-instead-of-12-as-ai-chipmakers-chase-supply) | tak |
+| 9 | [Spider's Web: Claude miał ukryty skaner komputera. Gdy został przyłapany, Anthropic go wyłączy](https://spidersweb.pl/2026/12/anthropic-claude-zbieranie-informacji-o-komputerach.html) | [Axios: Claude users are canceling in fury over Anthropic's hidden tracking tool](https://www.axios.com/2026/12/29/anthropic-backlash-claude-secret-tracking-tool) | nie |
+| 10 | [Spider's Web: Amerykanie zaatakowali Kubę. Wojsko Polskie ma samoloty, których użyli](https://spidersweb.pl/2026/12/atak-na-kube-f-35-polska.html) | [Axios: Trump orders "precision strikes" on attack drone sites in Cuba](https://www.axios.com/2026/12/28/trump-cuba-attack-strikes-drones) | nie |
+
+## Chińsko-angielskie
+
+| Nr | Pierwszy wpis | Drugi wpis | W jednej sprawie |
+|---|---|---|---|
+| 1 | [IT之家: 英国最大招聘公司掌门人：AI 正“吞噬”就业岗位，毕业生岗位四年暴跌近八成](https://www.ithome.com/1/049/359.htm) | [The Guardian: UK jobs being ‘devoured’ by AI, says boss of recruitment firm Reed](https://www.theguardian.com/technology/2026/dec/29/uk-jobs-being-devoured-by-ai-says-boss-of-recruitment-firm-reed) | tak |
+| 2 | [IT之家: 因类似“千年虫”软件漏洞，2038 年英国数百万台电视机可能无法使用](https://www.ithome.com/1/049/344.htm) | [The Guardian: Millions of UK televisions may stop working in 2038 owing to Y2K-style bug](https://www.theguardian.com/technology/2026/dec/29/millions-of-uk-televisions-may-stop-working-in-2038-owing-to-y2k-style-bug) | tak |
+| 3 | [量子位: 突发！谷歌给Gemini数学能力上锁，碰这三条红线直接拒答](https://www.qbitai.com/2026/12/519945.html) | [The Decoder: Google Deepmind rolls out new safeguards to stop Gemini from helping break encry](https://the-decoder.com/google-deepmind-rolls-out-new-safeguards-to-stop-gemini-from-helping-break-encryption/) | tak |
+| 4 | [IT之家: 谷歌 Gemini 4 测试环境遭入侵：Carbon、Hydrogen 部分模型代码被窃取，正与执法部门合作调查](https://www.ithome.com/1/049/424.htm) | [Techmeme: Google says an attacker exploited a flaw involving an employee credential to bre](https://www.techmeme.com/261229/p7#a261229p7) | tak |
+| 5 | [IT之家: AI 开核：英伟达 RTX 40 系列显卡现可解锁隐藏 SM，4090 核心数从 16384 个增至 16896 个](https://www.ithome.com/1/049/406.htm) | [Tom's Hardware: Free tool unlocks disabled CUDA cores on RTX 40-series GPUs without a VBIOS flas](https://www.tomshardware.com/pc-components/gpus/free-tool-unlocks-disabled-cuda-cores-on-rtx-40-series-gpus-without-a-vbios-flash-rtx-4080-hits-rtx-4080-super-core-count-while-rtx-4050-laptop-gains-20-percent-more-cores) | tak |
+| 6 | [IT之家: LG 预告 2027 款 gram Pro 系列笔记本：17 英寸 RTX 5060 独显机型仅重 1570 克](https://www.ithome.com/1/049/166.htm) | [Tom's Hardware: LG teases the world's lightest 3.46-pound 17-inch RTX 5060 laptop](https://www.tomshardware.com/laptops/gaming-laptops/lg-teases-the-worlds-lightest-3-46-pound-17-inch-rtx-5060-laptop-it-weighs-less-than-a-14-inch-razer-blade) | tak |
+| 7 | [IT之家: Anthropic 承认 Claude Desktop 反欺诈检测测试：仅涉及不到 10% 个人账号，正在删除已收集数据](https://www.ithome.com/1/049/283.htm) | [The Verge: Anthropic removes Claude feature that silently scanned your devices](https://www.theverge.com/ai-artificial-intelligence/1063167/anthropic-claude-umber-finch-module-device-scanner) | tak |
+
+## Kontrolne
+
+| Nr | Pierwszy wpis | Drugi wpis | W jednej sprawie |
+|---|---|---|---|
+| 1 | [IT之家: 机械革命官宣 CES 2027 展出采用维信诺 ViP OLED 显示面板的产品](https://www.ithome.com/1/049/357.htm) | [Engadget: Samsung is bringing an OLED display to CES with an astounding 1,100Hz refresh ra](https://www.engadget.com/2357835/samsung-is-bringing-an-oled-display-to-ces-with-an-astounding-1100hz-refresh-rate/) | nie |
+| 2 | [IT之家: Mistral 坦言无法确认遭黑客复制走的具体数据内容，敦促用户速换密码及 API 密钥](https://www.ithome.com/1/049/346.htm) | [TechCrunch: Vodafone says cyberattack affected ‘limited information about some customers’](https://techcrunch.com/2026/12/27/vodafone-says-cyberattack-affected-limited-information-about-some-customers/) | nie |
+| 3 | [IT之家: SK 海力士加速推进 sHBM 技术：英特尔、台积电为潜在合作方，Coral Rapids、Iron Rapids 至强处理器有望采用 3D 堆叠 DRAM](https://www.ithome.com/1/049/348.htm) | [Tom's Hardware: SK hynix starts HBM4E mass production months ahead of Samsung’s reported March t](https://www.tomshardware.com/pc-components/dram/sk-hynix-starts-hbm4e-mass-production-months-ahead-of-samsungs-reported-march-target-32gb-stacks-use-eight-dram-dies-instead-of-12-as-ai-chipmakers-chase-supply) | nie |
+| 4 | [IT之家: 加拿大主要电信运营商罗杰斯出现客户数据泄露，不涉及财务信息](https://www.ithome.com/1/049/282.htm) | [TechCrunch: Vodafone says cyberattack affected ‘limited information about some customers’](https://techcrunch.com/2026/12/27/vodafone-says-cyberattack-affected-limited-information-about-some-customers/) | nie |
+| 5 | [IT之家: GEEKOM 预告配备 LPCAMM2 的 X7 358H 笔电，支持 9600MT/s 内存速率](https://www.ithome.com/1/049/421.htm) | [Tom's Hardware: ASRock shows off new Intel Z990 motherboards, other PC components ahead of CES 2](https://www.tomshardware.com/pc-components/motherboards/asrock-shows-off-new-intel-z990-motherboards-other-pc-components-ahead-of-ces-2027-next-gen-boards-520hz-triple-mode-gaming-monitor-3-000w-supply-and-more-teased-before-the-show-opens) | nie |
+| 6 | [IT之家: 断网也能聊：谷歌 Gemini 测试端侧离线对话功能，支持下载 Gemma 4 模型](https://www.ithome.com/1/049/410.htm) | [InfoQ: Google Enhances AI-Assisted Android Development with Android CLI and Skills Upda](https://www.infoq.com/news/2026/12/android-cli-skills-updates/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=global) | nie |
+| 7 | [Puls Biznesu: Akcje w USA taniały po ataku na Kubę i zaostrzeniu kontroli eksportu chipów do C](https://www.pb.pl/akcje-w-usa-tanialy-po-ataku-na-kube-i-zaostrzeniu-kontroli-eksportu-chipow-do-chin-1272802) | [The Decoder: Trump warns tighter US chip export controls could trigger World War III and a Ta](https://the-decoder.com/trump-warns-tighter-us-chip-export-controls-could-trigger-world-war-iii-and-a-taiwan-attack/) | nie |
+| 8 | [爱范儿: 强烈推荐开启 ChatGPT 这个功能，提前感受一下 AGI](https://www.ifanr.com/1704900?utm_source=rss&utm_medium=rss&utm_campaign) | [The Decoder: OpenAI's Codex Cloud brings live previews of iPhone and iPad apps to your browse](https://the-decoder.com/openais-codex-cloud-brings-live-previews-of-iphone-and-ipad-apps-to-your-browser/) | nie |
+| 9 | [Tom's Hardware: RTX 3090 compiles 1.46 million lines of Linux kernel code 49x faster than an AMD](https://www.tomshardware.com/software/programming/gpu-accelerated-c-compiler-produces-a-linux-kernel-49x-faster-than-an-epyc-cpu-with-only-an-rtx-3090-experimental-effort-yields-impressive-results-but-currently-produces-in-slower-binaries) | [Tom's Hardware: Free tool unlocks disabled CUDA cores on RTX 40-series GPUs without a VBIOS flas](https://www.tomshardware.com/pc-components/gpus/free-tool-unlocks-disabled-cuda-cores-on-rtx-40-series-gpus-without-a-vbios-flash-rtx-4080-hits-rtx-4080-super-core-count-while-rtx-4050-laptop-gains-20-percent-more-cores) | nie |
+| 10 | [IT之家: 曝英特尔计划 2028 年推出 Xe5 数据中心推理 GPU，采用 Intel 18A-P 工艺](https://www.ithome.com/1/049/107.htm) | [Tom's Hardware: Chinese GPU maker Moore Threads teases Lushan card with 15X gaming gains, 50X mo](https://www.tomshardware.com/pc-components/gpus/chinese-gpu-maker-moore-threads-teases-lushan-card-with-15x-gaming-gains-50x-more-ray-tracing-brings-up-to-64-gb-of-memory-multi-frame-generation-and-directx-12-ultimate) | nie |
+
+## Dodatkowe polsko-angielskie (poza miarą)
+
+| Nr | Pierwszy wpis | Drugi wpis | W jednej sprawie |
+|---|---|---|---|
+| 1 | [Antyweb: Google obcina możliwości modeli Neon i Carbon. Dla naszego bezpieczeństwa](https://antyweb.pl/google-obcina-mozliwosci-modeli-neon-i-carbon-dla-naszego-bezpieczenstwa) | [The Decoder: Google Deepmind rolls out new safeguards to stop Gemini from helping break encry](https://the-decoder.com/google-deepmind-rolls-out-new-safeguards-to-stop-gemini-from-helping-break-encryption/) | tak |
+| 2 | [Antyweb: Claude skanował po cichu twój komputer. Anthropic musi grubo się tłumaczyć](https://antyweb.pl/claude-skanowal-po-cichu-twoj-komputer-anthropic-musi-grubo-sie-tlumaczyc) | [Tom's Hardware: Anthropic disables hidden Claude Desktop device-inspection test following 'spywa](https://www.tomshardware.com/tech-industry/artificial-intelligence/anthropic-disables-hidden-claude-desktop-device-inspection-test-following-spyware-accusations-umber-finch-component-could-tally-keypresses-check-open-ports-and-scan-hardware-to-detect-misuse) | tak |

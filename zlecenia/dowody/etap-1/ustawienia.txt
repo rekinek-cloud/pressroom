@@ -24,3 +24,52 @@ USTAWIENIE|sourceUtcOffset|+00:00: „12:00” to 12:00 UTC|+01:00|„12:00” t
 USTAWIENIE|rsshubUrl|http://rsshub:1200: ten adres|adres innej usługi|pytanie o drogę idzie pod nowy adres i stamtąd pochodzi kanał
 USTAWIENIE|backupHour|3: o 2:30 kopii jeszcze nie ma|2|o 2:30 kopia powstaje
 USTAWIENIE|backupKeepDays|14 dni: kopia sprzed 5 dni zostaje|3|kopia sprzed 5 dni jest usuwana
+USTAWIENIE|temp_laczenie|0|0,4|tyle dostaje model przy pytaniu o łączenie
+USTAWIENIE|len_laczenie|512|777|tyle dostaje model przy pytaniu o łączenie
+USTAWIENIE|grayOccurrence|0.78|0.9|silnik od razu liczy z nową wartością
+USTAWIENIE|grayStory|0.82|0.9|silnik od razu liczy z nową wartością
+USTAWIENIE|retryMinutes|5,10,20,40,60,120,240,360|1, 2|silnik od razu liczy z nową wartością
+USTAWIENIE|badAnswers|3|5|silnik od razu liczy z nową wartością
+USTAWIENIE|extractRetries|3|2|silnik od razu liczy z nową wartością
+USTAWIENIE|outageMinutes|15|30|silnik od razu liczy z nową wartością
+USTAWIENIE|staleOnDiscoveryHours|172800000|24|silnik od razu liczy z nową wartością
+USTAWIENIE|th_factAutoCos|0.878|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_factAutoPvCos|0.858|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_factAutoUltraCos|0.905|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_factAutoSim|0.24|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_artifactMinCos|0.6|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_factMaxHours|72|73|silnik od razu liczy z nową wartością
+USTAWIENIE|th_factSpanMaxDays|14|15|silnik od razu liczy z nową wartością
+USTAWIENIE|th_factGrayCos|0.79|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_factGraySim|0.2|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_factGrayUltraCos|0.85|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_factGrayMaxHours|96|97|silnik od razu liczy z nową wartością
+USTAWIENIE|th_diffOccFactGrayCos|0.886|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_storyAutoPvCos|0.772|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_storyGrayCos|0.754|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_storyGraySim|0.34|0.5|silnik od razu liczy z nową wartością
+USTAWIENIE|th_storyMaxDays|60|61|silnik od razu liczy z nową wartością
+USTAWIENIE|temp_ocena|0,1|0,7|tyle dostaje model
+USTAWIENIE|len_ocena|domyślna|1333|tyle dostaje model
+USTAWIENIE|temp_pisanie|0,1|0,7|tyle dostaje model
+USTAWIENIE|len_pisanie|domyślna|1333|tyle dostaje model
+USTAWIENIE|temp_porzadkowanie|0,1|0,7|tyle dostaje model
+USTAWIENIE|len_porzadkowanie|domyślna|1333|tyle dostaje model
+USTAWIENIE|temp_tytul|0,1|0,6|tyle dostaje model przy samym tytule
+USTAWIENIE|len_tytul|512|1222|tyle dostaje model przy samym tytule
+USTAWIENIE|headlineMinChars|80: 31 znaków to sam nagłówek|10|ten sam tekst to już treść
+USTAWIENIE|headlineMinCharsZh|30: 14 znaków to sam nagłówek|5|ten sam tekst to już treść
+USTAWIENIE|inputChars|9000: model dostaje 4117 znaków|1000|dostaje 1109 znaków
+USTAWIENIE|inputTailChars|2000: koniec tekstu idzie do modelu|0|idzie sam początek
+USTAWIENIE|numberRepairs|1: piszemy drugi raz|0|od razu wstrzymane, bez drugiego wywołania
+USTAWIENIE|catchupItems|12: model dostaje 12 spraw|3|dostaje 3
+USTAWIENIE|catchupSingleSlots|4|0|sprawy z jednego źródła zajmują tylko wolne miejsca
+USTAWIENIE|temp_podsumowanie|0,1|0,5|tyle dostaje model
+USTAWIENIE|len_podsumowanie|900|1444|tyle dostaje model
+USTAWIENIE|catchupSeconds|60 s|10|po 10 s bez odpowiedzi zostaje sama lista spraw
+USTAWIENIE|stoppedAfterMinutes|120 min: pobranie sprzed 90 min to nie przerwa|30|ekran mówi, że zbieranie stoi
+USTAWIENIE|counterGapMinutes|120 min: 90 min przerwy nie zeruje|60|licznik wyzerowany
+USTAWIENIE|providerSuggestions|trzy podpowiedzi|Mój = …|ekran modeli pokazuje tę jedną
+USTAWIENIE|sessionDays|30 dni|2|logowanie wygasa po 2 dniach
+USTAWIENIE|loginMaxFailures|10|3|czwarta próba zablokowana
+USTAWIENIE|loginLockMinutes|15 min: po 10 min nadal blokada|5|po 10 min można się zalogować

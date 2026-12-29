@@ -17,3 +17,5 @@ Poza listą recenzenta: odpowiedź odrzucona przez filtr treści dostawcy jest l
 14. „Dlaczego tu?” może napisać „jest na górze” o śledzonej sprawie, która wypadła poza krótką listę.
 15. Kilka progów silnika nadal jest w kodzie: `TIE_MIN_CONFIDENCE`, progi w `events/signals.ts` i `events/graph.ts`, 30 minut przy nowym źródle, 2000 znaków do podobieństwa.
 16. Nowy dostawca wymaga dwóch zapisów (dostawca, potem modele), a nie jednego.
+17. Gdy wywołanie modelu jest w toku, ekran Koszty pisze, że „dostawca nie podał kosztu”.
+18. Atak na Kubę (29.12) rozpadł się na około 30 spraw (51 wpisów). Progi łączenia były dobrane do innego modelu podobieństwa.
