@@ -1,6 +1,6 @@
 Odbierasz etap 1 aplikacji Pressroom. Repozytorium masz tylko do odczytu w /repo.
 
-Przeczytaj: CLAUDE.md, zlecenia/od-claude/etap-1-dzialajacy-pressroom.md, zlecenia/od-claude/etap-1-domkniecie.md (domknięcie etapu: sprawdź też pozycje A, B1–B9, C i D; to, co wymaga upływu 7 dni, nie blokuje), docs/przypadki-uzycia.md, docs/zmiany-w-silniku.md, zlecenia/meldunki/, zlecenia/dowody/etap-1/.
+Przeczytaj: CLAUDE.md, zlecenia/od-claude/etap-1-dzialajacy-pressroom.md, zlecenia/od-claude/etap-1-domkniecie.md (domknięcie etapu: sprawdź też pozycje A, B1–B9, C, D i E1–E3; to, co wymaga upływu 7 dni, nie blokuje), docs/przypadki-uzycia.md, docs/zmiany-w-silniku.md, zlecenia/meldunki/, zlecenia/dowody/etap-1/.
 
 Nie wierz meldunkowi. Sprawdź w kodzie, testach i zrzutach.
 

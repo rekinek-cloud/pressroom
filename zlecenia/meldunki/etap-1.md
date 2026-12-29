@@ -1,11 +1,12 @@
 # Etap 1 — meldunek
 
-1. Pressroom działa pod https://pressroom.dev.sorto.ai z takim logowaniem jak inne panele dev, a bez niego nic się nie otwiera.
-2. Ma ekrany Newsy, Śledzone, Zapisane, Archiwum, Źródła, Stan i Ustawienia, na telefonie, iPadzie i komputerze.
-3. Z listy startowej działa 84 z 99 źródeł, przy pozostałych 15 jest powód.
-4. Newsy się zbierają, ale **nie są jeszcze opracowane po polsku, bo nie ma klucza do modelu** — to jedyna rzecz po Twojej stronie (`czeka-na-valda.md`).
-5. Bez klucza nie mogłem zmierzyć trzech rzeczy: czy te same sprawy w różnych językach łączą się poprawnie, czy model nie zmyśla liczb i ile to naprawdę kosztuje.
-6. Z próby z udawanym modelem szacuję około 1 zł dziennie przy tanim modelu i około 9 zł przy dziesięć razy droższym; limit to 10 zł.
-7. Etap nie jest jeszcze skończony: brakuje 7 dni działania bez ręcznej pomocy (licznik widać na ekranie „Stan”) i prawdziwego kosztu dnia.
-8. Niezależny odbiór znalazł 11 błędów, między innymi że wpisy bez daty (cały Bankier.pl) nie pokazywały się w Newsach; poprawiłem wszystkie, część sprawdziłem tylko w kodzie.
-9. Codex jeszcze nie sprawdził etapu, bo jego logowanie trzeba było odświeżyć; uruchomienie ustawiłem na 30.12 o 6:50.
+1. Newsy na https://pressroom.dev.sorto.ai są już opracowane po polsku: klucz z limitem 50 USD na 30 dni jest w panelu, a poprawki B1–B9 oraz E1 i E2 są wdrożone.
+2. Koszt do 17:00 to 3,02 zł za około 1440 wpisów, a na dobę przewiduję około 2 zł przy limicie 10 zł.
+3. Łączenie tych samych spraw w różnych językach wyszło w 14 z 17 par, a w 10 parach kontrolnych nie było błędu; brakuje 3 par chińsko-angielskich, bo w newsach z jednego dnia ich nie znalazłem.
+4. W 40 losowych historiach nie było zmyślonych nazw, a jedna liczba jest przypadkiem granicznym: średni pobór prądu przypisany do migracji danych.
+5. Jedno zobaczysz od razu: atak na Kubę rozpadł się na około 30 osobnych spraw, więc wraca na liście wiele razy; dopisałem to do listy na później.
+6. Nowy wpis Bankier.pl jest w Newsach, a 15 niedziałających źródeł opisałem z powodami.
+7. Licznik 7 dni ruszył 29.12 o 14:39 i pełny tydzień będzie 5.01.
+8. Niezależny agent znalazł błąd, przez który po złym kluczu lub braku pieniędzy wpisy nigdy by się nie połączyły; poprawiłem, ale drugi raz tego nie sprawdzał.
+9. Codex jeszcze nie sprawdzał: uruchomię go jako ostatni krok, gdy będzie koszt pełnej doby (30.12 po 14:40).
+10. Po Twojej stronie są dwie rzeczy z [czeka-na-valda.md](../czeka-na-valda.md): wiadomość do Code 30.12 i doładowanie OpenRouter.
