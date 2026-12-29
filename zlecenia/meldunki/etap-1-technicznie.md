@@ -26,7 +26,9 @@ Wpisy z pierwszej listy ponad limit są zapamiętane w kursorze źródła (`left
 ## Po sprawdzeniu przez agenta
 Poprawione: łączenie po odmowie dostawcy i przy braku modelu (`groupingWaits`), nowy wpis bez daty nie czeka za zaległościami (`undatedIsNews`), test pytania o łączenie, dwa chińskie fragmenty. Reszta: `na-pozniej.md`.
 
-## Codex i co zostało na 30.12
-1. Koszt pełnej doby (po 14:40) dopisać do `dowody/etap-1/koszt.md`.
-2. Trzy brakujące pary chińsko-angielskie do `dowody/etap-1/pary.md`.
-3. Na końcu `bash scripts/codex/odbior-etap-1.sh` (pierwsza z dwóch rund, bez zegara na serwerze).
+## Codex i co zostało
+Wstrzymane decyzją Valda (29.12) do końca testów na Claude (dostawca „Claude (most, testy)”). Potem, w tej kolejności:
+1. Ustawienia → Modele: `pressroom-luna` dla czterech czynności; usunąć dostawcę z mostem (jego klucz pozwala uruchamiać Claude z narzędziami na serwerze).
+2. Po pełnej dobie koszt do `dowody/etap-1/koszt.md`.
+3. Trzy brakujące pary chińsko-angielskie do `dowody/etap-1/pary.md`.
+4. Na końcu `bash scripts/codex/odbior-etap-1.sh` (pierwsza z dwóch rund, bez zegara na serwerze).

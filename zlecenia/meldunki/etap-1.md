@@ -8,5 +8,5 @@
 6. Nowy wpis Bankier.pl jest w Newsach, a 15 niedziałających źródeł opisałem z powodami.
 7. Licznik 7 dni ruszył 29.12 o 14:39 i pełny tydzień będzie 5.01.
 8. Niezależny agent znalazł błąd, przez który po złym kluczu lub braku pieniędzy wpisy nigdy by się nie połączyły; poprawiłem, ale drugi raz tego nie sprawdzał.
-9. Codex jeszcze nie sprawdzał: uruchomię go jako ostatni krok, gdy będzie koszt pełnej doby (30.12 po 14:40).
-10. Po Twojej stronie są dwie rzeczy z [czeka-na-valda.md](../czeka-na-valda.md): wiadomość do Code 30.12 i doładowanie OpenRouter.
+9. Od 29.12 na czas testów teksty robi Claude przez most, a Codex na Twoją prośbę czeka do końca testów.
+10. Po Twojej stronie jest jedna rzecz z [czeka-na-valda.md](../czeka-na-valda.md): znak, że testy się skończyły.

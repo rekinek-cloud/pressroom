@@ -2,9 +2,9 @@
 
 Jedyne miejsce na pytania i zadania dla Valda. Przy każdym: co zrobić, link, zalecana odpowiedź.
 
-## 1. 30.12 po 14:40 napisz Code: „dokończ etap 1 Pressroomu”
+## 1. Gdy skończysz testy na Claude, napisz „dokończ etap 1 Pressroomu”
 
-Zostały koszt pełnej doby, trzy pary chińsko-angielskie i odbiór Codexa ([co zostało](meldunki/etap-1-technicznie.md)). Code sam się nie obudzi, a zegara na serwerze zlecenie zabrania.
+29.12 zdecydowałeś: zostaje most do Claude, a Codex czeka. Po testach wracam na płatny model na jedną dobę (koszt), dodaję trzy pary chińsko-angielskie i uruchamiam Codexa ([co zostało](meldunki/etap-1-technicznie.md)).
 
 ## 2. Doładuj OpenRouter, gdy saldo się skończy
 
