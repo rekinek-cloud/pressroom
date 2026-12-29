@@ -1,0 +1,21 @@
+# A second, private copy for walkthroughs, with a stand-in model service. No address on the internet.
+#   docker compose -p pressroom-proba -f modules/pressroom/deploy/compose.yml -f modules/pressroom/deploy/proba.yml --env-file .env up -d
+services:
+  api:
+    labels:
+      - traefik.enable=false
+    volumes:
+      - kopie:/backups
+  worker:
+    volumes:
+      - kopie:/backups
+  setup:
+    volumes:
+      - kopie:/backups
+  atrapa:
+    image: node:24-trixie-slim
+    command: ["node", "/fake-model.mjs"]
+    volumes:
+      - ../tests/fake-model.mjs:/fake-model.mjs:ro
+volumes:
+  kopie: {}

@@ -45,7 +45,9 @@ export function Newsy() {
       }
     >
       {d.blad ? <Komunikat rodzaj="blad">{d.blad}</Komunikat> : null}
-      {dane.collection.stopped ? (
+      {!dane.collection.last ? (
+        <Komunikat>Nic jeszcze nie pobrano. <Odnosnik href="/zrodla" className="underline">Dodaj źródła</Odnosnik></Komunikat>
+      ) : dane.collection.stopped ? (
         <Komunikat rodzaj="uwaga">
           Zbieranie newsów stoi. Ostatnie pobranie: {kiedy(dane.collection.last)}. <Odnosnik href="/stan" className="underline">Zobacz stan</Odnosnik>
         </Komunikat>

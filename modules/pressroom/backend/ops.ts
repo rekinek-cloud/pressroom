@@ -56,8 +56,8 @@ export async function status() {
   const tz = String(cfg.timezone);
   const collection = await collectionStatus(cfg);
   const [s] = await sql<{ total: number; working: number; broken: number; paused: number }[]>`
-    SELECT count(*)::int AS total, count(*) FILTER (WHERE enabled AND health = 'ok' AND fail_count = 0 AND last_ok_at IS NOT NULL)::int AS working,
-      count(*) FILTER (WHERE enabled AND (health <> 'ok' OR fail_count > 0))::int AS broken, count(*) FILTER (WHERE NOT enabled)::int AS paused FROM sources`;
+    SELECT count(*)::int AS total, count(*) FILTER (WHERE enabled AND health IN ('ok', 'unknown') AND fail_count = 0)::int AS working,
+      count(*) FILTER (WHERE enabled AND (health IN ('degraded', 'failing') OR fail_count > 0))::int AS broken, count(*) FILTER (WHERE NOT enabled)::int AS paused FROM sources`;
   const [q] = await sql<{ waiting: number; backlog: number }[]>`
     SELECT count(*) FILTER (WHERE a.processing_state = 'new')::int AS waiting,
       count(*) FILTER (WHERE p.waiting_click AND NOT p.allowed AND NOT a.backfill)::int AS backlog

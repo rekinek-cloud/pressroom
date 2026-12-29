@@ -141,6 +141,7 @@ function Aplikacja() {
   );
   return (
     <Powloka
+      className={telefon ? "content-start" : undefined}
       nazwaAplikacji="Pressroom"
       odnosnik={(p) => <Odnosnik href={p.href} className={p.className} aria-current={p["aria-current"]}>{p.children}</Odnosnik>}
       grupy={telefon ? undefined : [{ klucz: "glowne", pozycje: MENU.map(([href, etykieta]) => ({ klucz: href, href, etykieta, aktywna: aktywna(href) })) }]}

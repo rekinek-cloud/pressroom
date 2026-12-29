@@ -306,7 +306,8 @@ export async function listSources(): Promise<SourceView[]> {
     ) a ON true
     ORDER BY m.grp, s.name`;
   return rows.map((r) => {
-    const failing = r.enabled && (r.health !== "ok" || r.fail_count > 0);
+    // "unknown" is a source that passed its trial and has not had its turn yet.
+    const failing = r.enabled && (r.health === "degraded" || r.health === "failing" || r.fail_count > 0);
     let silent: string | null = null;
     if (r.enabled && !failing && r.last_item) {
       const days = (Date.now() - r.last_item.getTime()) / 86_400_000;
