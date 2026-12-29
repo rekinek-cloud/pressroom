@@ -12,3 +12,8 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Below menu width + content column (--menu-szerokosc + --kolumna) the menu stands above the content: show it compact there. */
+:root {
+  --prog-menu: 1197px;
+}

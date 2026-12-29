@@ -112,7 +112,7 @@ function Aplikacja() {
   const [sciezka, ustawSciezke] = useState(location.pathname);
   const [sesja, ustawSesje] = useState<{ proxy?: boolean; hasOwner: boolean; loggedIn: boolean } | null>(null);
   const [blad, ustawBlad] = useState<string | null>(null);
-  const telefon = usePonizejProgu("--prog-telefon");
+  const waski = usePonizejProgu("--prog-menu");
   useEffect(() => {
     const zmiana = () => {
       ustawSciezke(location.pathname);
@@ -141,12 +141,12 @@ function Aplikacja() {
   );
   return (
     <Powloka
-      className={telefon ? "content-start" : undefined}
+      className={waski ? "content-start" : undefined}
       nazwaAplikacji="Pressroom"
       odnosnik={(p) => <Odnosnik href={p.href} className={p.className} aria-current={p["aria-current"]}>{p.children}</Odnosnik>}
-      grupy={telefon ? undefined : [{ klucz: "glowne", pozycje: MENU.map(([href, etykieta]) => ({ klucz: href, href, etykieta, aktywna: aktywna(href) })) }]}
-      menu={telefon ? (
-        // On a phone the menu takes two short rows, so the news start on the first screen.
+      grupy={waski ? undefined : [{ klucz: "glowne", pozycje: MENU.map(([href, etykieta]) => ({ klucz: href, href, etykieta, aktywna: aktywna(href) })) }]}
+      menu={waski ? (
+        // On a phone and a tablet the menu takes one or two short rows, so the news start on the first screen.
         <ul className="flex flex-wrap gap-1 px-2">
           {MENU.map(([href, etykieta]) => (
             <li key={href}>
@@ -156,7 +156,7 @@ function Aplikacja() {
           {wyloguj ? <li>{wyloguj}</li> : null}
         </ul>
       ) : undefined}
-      uzytkownik={telefon ? undefined : wyloguj}
+      uzytkownik={waski ? undefined : wyloguj}
     >
       <Paski sciezka={sciezka} />
       <Ekran sciezka={sciezka} haslo={!sesja.proxy} />

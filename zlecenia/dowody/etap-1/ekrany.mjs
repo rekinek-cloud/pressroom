@@ -6,7 +6,7 @@ const base = process.env.BASE ?? "http://pressroom-api-1:3000";
 const out = `/out/${process.env.OUT ?? "zrzuty"}`;
 const paths = process.argv.length > 2 ? process.argv.slice(2) : ["/", "/sledzone", "/zapisane", "/archiwum", "/zrodla", "/zrodla/dodaj", "/stan", "/ustawienia", "/ustawienia/modele", "/ustawienia/koszty", "/ustawienia/polecenia", "/ustawienia/mniej"];
 const browser = await chromium.launch();
-for (const [name, options] of [["telefon", { ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }], ["komputer", { viewport: { width: 1280, height: 900 } }]]) {
+for (const [name, options] of [["telefon", { ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }], ["ipad", { viewport: { width: 820, height: 1180 } }], ["komputer", { viewport: { width: 1280, height: 900 } }]]) {
   const context = await browser.newContext({ ...options, locale: "pl-PL", extraHTTPHeaders: { "X-Pressroom-Gate": process.env.GATE ?? "" } });
   const page = await context.newPage();
   page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(name, "console:", m.text().slice(0, 200)); });
