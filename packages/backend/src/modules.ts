@@ -276,6 +276,8 @@ export interface EngineOverrides {
   judgesHeadlines?: boolean;
   /** Without its model or embeddings a grouping waits instead of falling back to plain rules (events/group.ts). */
   groupingWaits?: boolean;
+  /** A report whose source gives no date is news (taken at the time it was found), not archive (content/materials.ts). */
+  undatedIsNews?: boolean;
   /** A failure that is not the article's fault: it waits for as long as it takes (jobs/content.ts). */
   waitsOut?: (error: unknown) => boolean;
 }

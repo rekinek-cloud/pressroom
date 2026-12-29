@@ -1,5 +1,6 @@
 // The single entrance for new material from every channel (collectors, external reports, imports).
 // It owns identity, revisions and the timeline rule, so no entrance can bypass them.
+import { engineOverrides } from "../modules.ts";
 import { inBatches, sql, type Db, type Tx } from "../db.ts";
 import { newArticleId, sha256, stableJson } from "../lib/ids.ts";
 import { identityKeyForUrl, isWechatArticleAddress, normalizeUrl, wechatPostUrl } from "../lib/url.ts";
@@ -107,7 +108,7 @@ export function decideTimeline(claimed: Date | null | undefined, discoveredAt: D
   if (publishedAt && publishedAt.getTime() > discoveredAt.getTime() + aheadMs) publishedAt = null;
   let backfillReason: string | null = null;
   if (explicitBackfill) backfillReason = explicitBackfill;
-  else if (!publishedAt) backfillReason = UNKNOWN_TIME;
+  else if (!publishedAt) backfillReason = engineOverrides().undatedIsNews ? null : UNKNOWN_TIME;
   else if (publishedAt && discoveredAt.getTime() - publishedAt.getTime() > STALE_ON_DISCOVERY_MS) backfillReason = STALE;
   const backfill = backfillReason !== null;
   const timelineAt = backfill && publishedAt ? publishedAt : discoveredAt;

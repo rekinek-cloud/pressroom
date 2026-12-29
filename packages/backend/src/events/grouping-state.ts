@@ -2,7 +2,8 @@
 // admission checks and downstream work. Both must respect the same revision and manual decisions.
 import { sql, type Db, type Tx } from "../db.ts";
 import { shutdownSignal } from "../lib/shutdown.ts";
-import { failedReceiptId, failureKind } from "../providers/receipts.ts";
+import { failedReceiptId, failureKind, providerContentRefused } from "../providers/receipts.ts";
+import { engineOverrides } from "../modules.ts";
 import type { Relation, SelectionValue } from "./relate.ts";
 
 export type DecisionCandidate = { id: number; score: number; relation?: Relation; confidence?: number };
@@ -74,7 +75,9 @@ export async function readGroupingArticle(articleId: string, revision: number) {
 /** Late failures cannot undo completed decisions or affect replacement revisions. */
 export async function recordGroupingFailure(articleId: string, revision: number, error: unknown) {
   const kind = failureKind(error);
-  const waiting = shutdownSignal.signal.aborted || kind === "budget" || kind === "outage" || kind === "busy";
+  // A module may have no model or a refused key be waited out too: it is not the report's fault. A content filter is.
+  const waiting = shutdownSignal.signal.aborted || kind === "budget" || kind === "outage" || kind === "busy"
+    || Boolean(engineOverrides().groupingWaits) && (kind === "off" || kind === "refused" && !providerContentRefused(error));
   await sql`
     UPDATE articles SET
       grouping_status = ${waiting ? "pending" : "failed"},

@@ -8,3 +8,12 @@ Rzeczy, które nie blokują odbioru etapu 1. Z pierwszego odbioru (29.12). Pozyc
 9. Brak środków jest rozpoznawany z listy modeli lub stanu konta, nie z każdej odpowiedzi.
 
 Poza listą recenzenta: odpowiedź odrzucona przez filtr treści dostawcy jest liczona jako koszt 0.
+
+## Ze sprawdzenia domknięcia przez agenta (29.12)
+
+11. Drugie pobranie nowego źródła bez dat (Bankier.pl, „start: 5”) przyjmuje resztę listy (około 70 starych wpisów) jako nowości i za nie płaci.
+12. Przenoszenie starych znaków gubi znak na sprawie scalonej przed domknięciem (na dev nie było żadnego).
+13. Znak przypina się do głównego wpisu sprawy, nie do wskazanego; po rozdzieleniu właśnie tego wpisu odchodzi razem z nim.
+14. „Dlaczego tu?” może napisać „jest na górze” o śledzonej sprawie, która wypadła poza krótką listę.
+15. Kilka progów silnika nadal jest w kodzie: `TIE_MIN_CONFIDENCE`, progi w `events/signals.ts` i `events/graph.ts`, 30 minut przy nowym źródle, 2000 znaków do podobieństwa.
+16. Nowy dostawca wymaga dwóch zapisów (dostawca, potem modele), a nie jednego.

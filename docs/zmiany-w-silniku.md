@@ -28,3 +28,8 @@ Silnik: KKKKhazix/AIHOT, commit `bdccb1ad078d7f775fbf6de3e4a68de7262726b4`. Poza
 | `content/materials.ts` | `setStaleOnDiscoveryHours` | Próg 48 godz. przy pierwszym znalezieniu ustawiany w panelu |
 
 Ekrany modułu leżą w `modules/pressroom/panel/`, nie w `web/`: folder `web` silnik traktuje jako część stron czytelników.
+
+## Po sprawdzeniu domknięcia etapu 1
+
+- `packages/backend/src/events/grouping-state.ts`: przy `groupingWaits` odmowa dostawcy (poza filtrem treści) i brak modelu zostawiają łączenie jako czekające. Dlaczego: wpisy zostawały niepołączone na stałe po złym kluczu lub braku pieniędzy.
+- `packages/backend/src/content/materials.ts`, `modules.ts`: `undatedIsNews` — wpis bez daty nie dostaje znacznika archiwum przy przyjęciu. Dlaczego: nowe wpisy (Bankier.pl) stawały w kolejce za całymi zaległościami.

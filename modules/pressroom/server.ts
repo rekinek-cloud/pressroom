@@ -42,6 +42,8 @@ export default defineServerModule({
     },
     // Without a model a report waits to be joined, rather than be joined by plain rules for good.
     groupingWaits: true,
+    // Set on arrival, so that a new report without a date does not queue behind the whole backlog.
+    undatedIsNews: true,
     disabledSchedules: [
       "content.translate", "content.english", "reports.compose", "reports.notify", "seo.indexnow", "seo.baidu-push",
       "feedback.forward", "ops.alerts", "ops.digest", "ops.weekly", "ops.backup", "sources.x-renames", "sources.icons",

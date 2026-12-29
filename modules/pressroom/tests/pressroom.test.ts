@@ -563,19 +563,30 @@ test("without a model grouping waits, and joins when the model is back; a separa
   const status = async (id: string) => (await sql<{ grouping_status: string }[]>`SELECT grouping_status FROM articles WHERE id = ${id}`)[0]!.grouping_status;
   await sql`UPDATE articles SET grouping_status = 'complete' WHERE grouping_status = 'pending'`;
   const a = await published("PARA Koncern Orion kupuje hutę Stalmet");
-  const b = await published("PARA Koncern Orion kupuje hutę Stalmet");
+  const b = await published("PARA Koncern Orion kupuje dużą hutę Stalmet");
+  // Nothing joins without asking, so that the question to the model really goes out.
+  for (const key of ["th_factAutoCos", "th_factAutoPvCos", "th_factAutoUltraCos"]) await saveSetting(key, 1);
   await models.applyModels();
   // No model of likeness: nothing is joined by plain rules, both wait.
   for (const id of [a, b]) await assert.rejects(groupArticle(id), /grouping|no embedding/);
   assert.equal(await status(a), "pending");
   await models.savePrice(providerId, "probne-wektory", "0.02", "0");
   await models.chooseModel("podobienstwo", providerId, "probne-wektory");
-  await models.chooseModel("laczenie", providerId, "probny-maly");
+  // No model for the question, then a refused key: both leave the reports waiting, not failed.
   await groupArticle(a);
+  await assert.rejects(groupArticle(b));
+  assert.equal(await status(b), "pending");
+  await models.chooseModel("laczenie", providerId, "probny-maly");
+  await models.updateProvider(providerId, { key: "zly-klucz-QQQQ" });
+  await assert.rejects(groupArticle(b));
+  assert.equal(await status(b), "pending");
+  await models.updateProvider(providerId, { key: "dobry-klucz-WXYZ" });
+  await models.checkProvider(providerId);
   await saveSetting("temp_laczenie", 0.4);
   await saveSetting("len_laczenie", 777);
   fake.seen.length = 0;
   await groupArticle(b);
+  assert.ok(fake.seen.length > 0, "the model was asked");
   for (const body of fake.seen) {
     assert.ok(!/\p{Script=Han}/u.test(body.messages.map((m: any) => m.content).join("")), body.messages[1].content);
     assert.deepEqual([body.temperature, body.max_tokens ?? body.max_completion_tokens], [0.4, 777]);
@@ -590,6 +601,17 @@ test("without a model grouping waits, and joins when the model is back; a separa
   await corrections.detachFromFact(b, "Rozdzielone", "wlasciciel");
   await groupArticle(b);
   assert.notEqual(await storyOf(a), await storyOf(b));
+  for (const key of ["th_factAutoCos", "th_factAutoPvCos", "th_factAutoUltraCos"]) await resetSetting(key);
+  await models.applyModels();
+});
+
+test("a new report without a date is news from the start, a first import stays archive", async () => {
+  const { decideTimeline, isHistorical } = await import("@aihot/backend/content/materials");
+  const now = new Date();
+  const fresh = decideTimeline(null, now, null);
+  assert.equal(isHistorical({ backfill: fresh.backfill, published_at: null, discovered_at: now }), false);
+  const first = decideTimeline(null, now, "first-import");
+  assert.equal(isHistorical({ backfill: first.backfill, published_at: null, discovered_at: now }), true);
 });
 
 test("the short list is full when few stories have many newsrooms", async () => {
