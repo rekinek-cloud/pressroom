@@ -4,7 +4,7 @@ import type { IncomingMessage } from "node:http";
 import { isApiOwned, OAUTH_PROBE_PATHS, resolveRedirect } from "@aihot/contracts/http-policy";
 import { sql } from "@aihot/backend/db";
 import { errorSignature, logError } from "@aihot/backend/lib/log-error";
-import { notifyServerError, serverModules } from "@aihot/backend/modules";
+import { engineOverrides, notifyServerError, serverModules } from "@aihot/backend/modules";
 import { sendProblem } from "./respond.ts";
 
 const oauthProbes = new Set(OAUTH_PROBE_PATHS);
@@ -76,6 +76,9 @@ export function createHttpServer(svc: "api" | "media", isInternal?: (req: Fastif
       }
     }
   });
+
+  // A module's access gate runs before redirects, caches and every route.
+  app.addHook("onRequest", async (req, reply) => engineOverrides().gate?.(req, reply));
 
   // Central redirect table (shared across API and embedded Web SSR).
   app.addHook("onRequest", async (req, reply) => {

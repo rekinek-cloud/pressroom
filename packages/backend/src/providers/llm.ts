@@ -7,6 +7,7 @@ import type { ModelPreset } from "@aihot/contracts/site-config";
 import { PRESETS } from "@aihot/site/models";
 import { credential, modelCallsEnabled } from "../config.ts";
 import { sha256 } from "../lib/ids.ts";
+import { engineOverrides } from "../modules.ts";
 import {
   assertAccepted, failureKind, logicalKeyFor, ModelOutputError, ModelUnavailableError, paidRequest, ProviderRejectedError, receiptState, rejectReceivedResponse,
   type ReceiptRequest,
@@ -146,10 +147,17 @@ function requestFor<S extends z.ZodType>(opts: ChatJsonOptions<S>, spec: ModelSp
   const request: ReceiptRequest = {
     service: spec.service, model: spec.model, purpose: opts.purpose, subject: opts.subject,
     identity: { model: spec.model, promptVersion: opts.promptVersion, system: systemHash, user: userHash, temperature, maxTokens, extra: spec.extra ?? null },
+    estimate: { inputChars: prompt.system.length + userChars, maxTokens },
     requestSummary: { promptVersion: opts.promptVersion, systemHash, userHash, userChars, temperature, maxTokens },
     attemptTag: opts.attemptTag,
   };
   return { spec, request, temperature, maxTokens, prompt };
+}
+
+/** What the provider itself says the call cost, in USD (OpenRouter's usage.cost, LiteLLM's header). */
+export function providerCost(usage: Record<string, unknown> | null, headers: Headers): { amount: number; currency: string; basis: "actual" } | null {
+  const amount = Number(usage?.cost ?? headers.get("x-litellm-response-cost") ?? NaN);
+  return Number.isFinite(amount) && amount > 0 ? { amount, currency: "USD", basis: "actual" } : null;
 }
 
 /** A call without a backup waits this long for its answer. */
@@ -168,7 +176,9 @@ const FAILOVER_TIMEOUT_MS = 30_000;
  * besides the one release in operations/recover.ts, the other place where an unknown outcome is
  * followed by a second paid request.
  */
-export async function chatJson<S extends z.ZodType>(opts: ChatJsonOptions<S>): Promise<ChatJsonResult<z.infer<S>>> {
+export async function chatJson<S extends z.ZodType>(options: ChatJsonOptions<S>): Promise<ChatJsonResult<z.infer<S>>> {
+  const override = await engineOverrides().prompt?.(options.purpose, options.system);
+  const opts = override ? { ...options, system: override.system, promptVersion: `${options.promptVersion}+${override.version}` } : options;
   if (!opts.fallbackModel) return chatOnce(opts);
   const prompt = preparePrompt(opts);
   const primary = requestFor(opts, modelSpec(opts.model), prompt);
@@ -253,7 +263,7 @@ async function chatOnce<S extends z.ZodType>(opts: ChatJsonOptions<S>, plan?: Re
         response: { ...json, _latencyMs: Math.round(performance.now() - started) },
         requestId: (json.id as string | undefined) ?? res.headers.get("x-request-id"),
         usage,
-        cost: null,
+        cost: providerCost(usage, res.headers),
       };
     },
     circuit ? async tx => { permit = await enterModelCircuit(tx, spec.service, timeoutMs); } : undefined,

@@ -3,7 +3,7 @@
 import { collectionEnabled } from "@aihot/backend/config";
 import type { PgBoss } from "pg-boss";
 import { startScheduler, type SchedulerHandle } from "@aihot/backend/jobs/scheduler";
-import { serverModules, type Scheduled } from "@aihot/backend/modules";
+import { engineOverrides, serverModules, type Scheduled } from "@aihot/backend/modules";
 import { sweepUnprocessed } from "@aihot/backend/jobs/content";
 import { publishDelayedUngrouped } from "@aihot/backend/jobs/events";
 import { translatePending } from "@aihot/backend/editorial/translate";
@@ -88,6 +88,7 @@ export const ENGINE_SCHEDULES: Scheduled[] = [
 ];
 
 export async function registerSchedules(boss: PgBoss, opts?: { autoTick?: boolean }): Promise<SchedulerHandle> {
-  const schedules = [...ENGINE_SCHEDULES, ...serverModules().flatMap((m) => m.schedules ?? [])].filter((s) => s.when?.() ?? true);
+  const schedules = [...ENGINE_SCHEDULES, ...serverModules().flatMap((m) => m.schedules ?? [])]
+    .filter((s) => !engineOverrides().disabledSchedules?.includes(s.name) && (s.when?.() ?? true));
   return startScheduler(boss, schedules, { autoTick: opts?.autoTick });
 }

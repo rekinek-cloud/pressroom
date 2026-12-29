@@ -1,0 +1,88 @@
+/* sorto — motyw, wersja 0 — konfiguracja Tailwinda 4 z motywu (ui-design/tailwind@1). Wygenerowane przez panel ui-design.
+   Kolejność w CSS aplikacji: @import "tailwindcss"; potem theme.css motywu, potem ten plik. Usunięte przestrzenie domyślne:
+   color, text, radius, shadow — klasa spoza tej konfiguracji (np. text-red-500) nie istnieje.
+   Tryb ciemny: selektor .dark (Ustawienia → ciemny_selektor) włącza wartości trybu ciemnego z theme.css;
+   wariant dark: (np. dark:bg-input/30 w shadcn/ui) działa w tym samym zakresie, nie według ustawień systemu. */
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --color-background: var(--background, Canvas);
+  --color-foreground: var(--foreground, CanvasText);
+  --color-card: var(--card, Canvas);
+  --color-card-foreground: var(--card-foreground, CanvasText);
+  --color-popover: var(--popover, Canvas);
+  --color-popover-foreground: var(--popover-foreground, CanvasText);
+  --color-primary: var(--primary, ButtonFace);
+  --color-primary-foreground: var(--primary-foreground, ButtonText);
+  --color-secondary: var(--secondary, ButtonFace);
+  --color-secondary-foreground: var(--secondary-foreground, ButtonText);
+  --color-muted: var(--muted, Canvas);
+  --color-muted-foreground: var(--muted-foreground, GrayText);
+  --color-accent: var(--accent, ButtonFace);
+  --color-accent-foreground: var(--accent-foreground, ButtonText);
+  --color-destructive: var(--destructive, ButtonFace);
+  --color-destructive-foreground: var(--destructive-foreground, ButtonText);
+  --color-border: var(--border, ButtonBorder);
+  --color-input: var(--input, ButtonBorder);
+  --color-ring: var(--ring, Highlight);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar, Canvas);
+  --color-sidebar-foreground: var(--sidebar-foreground, CanvasText);
+  --color-sidebar-primary: var(--sidebar-primary, ButtonFace);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground, ButtonText);
+  --color-sidebar-accent: var(--sidebar-accent, ButtonFace);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground, ButtonText);
+  --color-sidebar-border: var(--sidebar-border, ButtonBorder);
+  --color-sidebar-ring: var(--sidebar-ring, Highlight);
+  --color-white: var(--primary-foreground, ButtonText);
+  --color-black: var(--foreground, CanvasText);
+  --color-sukces: var(--kolor-sukces);
+  --color-sukces-tlo: var(--kolor-sukces-tlo);
+  --color-ostrzezenie: var(--kolor-ostrzezenie);
+  --color-ostrzezenie-tlo: var(--kolor-ostrzezenie-tlo);
+  --color-tekst-drugorzedny: var(--kolor-tekst-drugorzedny);
+  --text-xs: var(--pismo-maly);
+  --text-xs--line-height: var(--pismo-maly-interlinia);
+  --text-sm: var(--pismo-maly);
+  --text-sm--line-height: var(--pismo-maly-interlinia);
+  --text-base: var(--pismo-tekst);
+  --text-base--line-height: var(--pismo-tekst-interlinia);
+  --text-lg: var(--pismo-liczba);
+  --text-lg--line-height: var(--pismo-liczba-interlinia);
+  --text-xl: var(--pismo-h3);
+  --text-xl--line-height: var(--pismo-h3-interlinia);
+  --text-2xl: var(--pismo-h2);
+  --text-2xl--line-height: var(--pismo-h2-interlinia);
+  --text-3xl: var(--pismo-h1);
+  --text-3xl--line-height: var(--pismo-h1-interlinia);
+  --text-4xl: var(--pismo-h1);
+  --text-4xl--line-height: var(--pismo-h1-interlinia);
+  --radius-xs: calc(var(--radius) - 4px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --shadow-2xs: var(--shadow-offset-x) var(--shadow-offset-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+  --shadow-xs: var(--shadow-offset-x) var(--shadow-offset-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+  --shadow-sm: var(--shadow-offset-x) var(--shadow-offset-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+  --shadow-md: var(--shadow-offset-x) var(--shadow-offset-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+  --shadow-lg: var(--shadow-offset-x) var(--shadow-offset-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+  --shadow-xl: var(--shadow-offset-x) var(--shadow-offset-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+  --shadow-2xl: var(--shadow-offset-x) var(--shadow-offset-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+  --shadow: var(--shadow-offset-x) var(--shadow-offset-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+  /* --font-sans: wartość z theme.css motywu (ta sama nazwa) */
+  /* --font-serif: wartość z theme.css motywu (ta sama nazwa) */
+  /* --font-mono: wartość z theme.css motywu (ta sama nazwa) */
+  --font-naglowki: var(--pismo-kroj-naglowkow);
+  /* --spacing: wartość z theme.css motywu (ta sama nazwa) */
+  --default-transition-duration: var(--ruch-czas);
+  --default-transition-timing-function: var(--ruch-krzywa);
+}

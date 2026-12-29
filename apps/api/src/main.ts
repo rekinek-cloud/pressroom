@@ -1,5 +1,6 @@
 import { startHeartbeat } from "@aihot/backend/operations/heartbeat";
 import { startWorkerWatchdog } from "@aihot/backend/operations/watch";
+import { engineOverrides } from "@aihot/backend/modules";
 import { closeSearchIndex } from "@aihot/backend/publication/search-index";
 import { buildApp } from "./app.ts";
 import { hasWebBuild } from "./http/web.ts";
@@ -8,9 +9,11 @@ import { handleHttpShutdown, prepareHttpProcess } from "./http/lifecycle.ts";
 // Bound request queries and abandoned transactions so a slow query cannot wedge the API pool.
 const listener = prepareHttpProcess({ statementTimeoutMs: 30_000, idleInTransactionTimeoutMs: 60_000 });
 
-const enableWeb = process.env.NODE_ENV === "production" || hasWebBuild();
-const app = await buildApp({ originCache: true, l0Snapshots: true, web: enableWeb });
-if (!enableWeb) {
+// Behind a module's gate nothing public exists to cache or to render.
+const gated = !!engineOverrides().gate;
+const enableWeb = !gated && (process.env.NODE_ENV === "production" || hasWebBuild());
+const app = await buildApp({ originCache: !gated, l0Snapshots: !gated, web: enableWeb });
+if (!enableWeb && !gated) {
   app.log.info("web build missing; serving API only in dev (run `npm run dev:web` or `npm run build -w @aihot/web`)");
 }
 const address = await app.listen(listener);

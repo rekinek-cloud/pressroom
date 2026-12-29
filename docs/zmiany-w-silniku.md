@@ -1,0 +1,23 @@
+# Zmiany w silniku
+
+Silnik: KKKKhazix/AIHOT, commit `bdccb1ad078d7f775fbf6de3e4a68de7262726b4`. Poza `modules/pressroom/` zmienione są tylko poniższe pliki.
+
+| Plik | Co | Dlaczego |
+|---|---|---|
+| `packages/backend/src/modules.ts` | `ServerModule.overrides`: bramka HTTP, własne opracowanie wpisu, rezerwacja i rozliczenie płatnego zapytania, podmiana polecenia, wyłączone zadania, wyłączone streszczenia spraw; tylko jeden moduł może to podać | Jedno miejsce, przez które moduł zmienia zachowanie silnika |
+| `packages/backend/src/providers/receipts.ts` | przed wysłaniem zapytania `reservePaid` (w tej samej transakcji), po odpowiedzi `settlePaid`; rozmiar zapytania w `estimate` | Twardy limit kosztów nie do ominięcia równoległymi wywołaniami, ponowieniami i restartem |
+| `packages/backend/src/providers/llm.ts` | polecenie z panelu przed wysłaniem; koszt z odpowiedzi dostawcy zamiast `null` | Polecenia edytowane w panelu; prawdziwy koszt |
+| `packages/backend/src/providers/embeddings.ts` | model i wymiar embeddingów można przeładować bez restartu; koszt dostawcy | Zmiana modelu w panelu działa od razu |
+| `packages/backend/src/jobs/content.ts` | opracowanie wpisu może dać moduł | Polskie opracowanie i ogólna skala ważności |
+| `packages/backend/src/jobs/events.ts` | streszczenia spraw można wyłączyć | Nie płacimy za teksty, których nie pokazujemy |
+| `apps/api/src/http/server.ts` | bramka jako pierwszy krok każdego żądania | Bez logowania nic się nie otwiera |
+| `apps/api/src/main.ts` | przy bramce nie startują strony czytelników, ich pamięć podręczna i kopie strony głównej | Etap 1 nie ma stron publicznych |
+| `apps/worker/src/schedules.ts` | pomija wyłączone zadania | Raporty, tłumaczenia na angielski, IndexNow, Baidu, powiadomienia i ikony nie działają |
+| `packages/backend/src/sources/dates.ts` | domyślną strefę dat bez strefy można ustawić (było +08:00) | Strefa nie jest wpisana na stałe |
+| `site/modules/server.ts`, `site/package.json` | włączony moduł `pressroom` | Tak silnik podłącza moduły |
+| `Dockerfile` | kopiuje `package.json` modułu i buduje jego ekrany | Obraz z modułem |
+| `.env.example` | zmienne `PRESSROOM_*` | Wymaga tego test silnika |
+| `package-lock.json` | zależności ekranów modułu | — |
+| `.github/workflows/check.yml` → `docs/silnik/github-check.yml` | przeniesiony bez zmian | Token GitHuba nie ma prawa `workflow` |
+
+Ekrany modułu leżą w `modules/pressroom/panel/`, nie w `web/`: folder `web` silnik traktuje jako część stron czytelników.

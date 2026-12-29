@@ -252,9 +252,52 @@ export interface Previewer {
  */
 export type TableRetentionClass = "bounded" | "core" | "pending_removal";
 
+/** What the engine lets one module take over (docs/zmiany-w-silniku.md). Unset, the engine behaves as before. */
+export interface EngineOverrides {
+  /** First hook of every request: returning the reply ends it (apps/api/src/http/server.ts). */
+  gate?: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+  /** Replaces editorial/analyze.ts analyzeArticle (jobs/content.ts). */
+  analyze?: (articleId: string, opts: { attemptTag?: string }) => Promise<{
+    stale?: boolean;
+    needsBody?: boolean;
+    output: { relevance: string; withdrawn?: boolean } | null;
+  } | null>;
+  /** Inside the reservation of a paid request: throwing rolls it back, so nothing is sent (providers/receipts.ts). */
+  reservePaid?: (tx: Db, attemptId: number, req: PaidInfo) => Promise<void>;
+  /** The same attempt's end: what it cost, or that the provider refused it and will not bill. */
+  settlePaid?: (tx: Db, attemptId: number, result: PaidResult) => Promise<void>;
+  /** Another system prompt for a model call, by purpose (providers/llm.ts). */
+  prompt?: (purpose: string, system: string) => Promise<{ system: string; version: string } | null>;
+  /** Engine schedules this site does not run (apps/worker/src/schedules.ts). */
+  disabledSchedules?: readonly string[];
+  /** false: no story digests are written (jobs/events.ts). */
+  storyDigests?: boolean;
+}
+
+export interface PaidInfo {
+  service: string;
+  model?: string | null;
+  purpose: string;
+  estimate?: { inputChars: number; maxTokens: number };
+}
+
+export interface PaidResult {
+  rejected: boolean;
+  unknown?: boolean;
+  usage?: Record<string, unknown> | null;
+  costUsd?: number | null;
+}
+
+export function engineOverrides(): EngineOverrides {
+  for (const m of installed) if (m.overrides) return m.overrides;
+  return {};
+}
+
 export interface ServerModule {
   /** Its folder under modules/. */
   name: string;
+  /** Parts of the engine it takes over; one module at most. */
+  overrides?: EngineOverrides;
   /** Who besides the engine's admin may open gray pages (ModulePage.gray) and read their data (admin/preview.ts). */
   preview?: (cookieHeader: string | undefined) => Promise<Previewer | null>;
   /** Admits only ModulePage.admin pages and their read-only data, not other /api/admin permissions. */
@@ -402,6 +445,7 @@ export function installModules(modules: readonly ServerModule[]): void {
   if (modules.filter((m) => m.preview).length > 1) throw new Error("Only one module may provide preview identity");
   if (modules.filter((m) => m.admin).length > 1) throw new Error("Only one module may provide admin identity");
   if (modules.filter((m) => m.editorial).length > 1) throw new Error("Only one module may provide editorial policy");
+  if (modules.filter((m) => m.overrides).length > 1) throw new Error("Only one module may override the engine");
   assertUniqueKeys("name", modules.map((m) => [m.name, m.name] as const));
   assertUniqueKeys("agent path", modules.flatMap((m) => (m.agent?.abilities ?? []).map((a) => [a.path, m.name] as const)));
   assertUniqueKeys("MCP tool", modules.flatMap((m) => (m.agent?.abilities ?? []).map((a) => [a.mcp.tool, m.name] as const)));

@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "./motyw/theme.css";
+@import "./motyw/tailwind.css";
+@import "tw-animate-css";
+@import "./motyw/shadcn.css";
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

@@ -14,7 +14,7 @@ import { ANALYSIS_PURPOSES } from "../editorial/models.ts";
 import { isHistorical, NOTHING_TO_JUDGE } from "../content/materials.ts";
 import { publishArticle } from "../publication/publish.ts";
 import { BudgetExceededError, failedReceiptId, failureKind } from "../providers/receipts.ts";
-import { editorialPolicy } from "../modules.ts";
+import { editorialPolicy, engineOverrides } from "../modules.ts";
 import { readsWholePost, sourceFetchesBody } from "../sources/uses.ts";
 import { shutdownSignal } from "../lib/shutdown.ts";
 import { articlePriority, enqueue, QUEUES, work } from "./queue.ts";
@@ -160,7 +160,8 @@ async function processRevision(articleId: string, row: NonNullable<Awaited<Retur
     return { state: "skipped" };
   }
   try {
-    const result = await analyzeArticle(articleId, { attemptTag: opts.attemptTag });
+    const analyze = engineOverrides().analyze ?? analyzeArticle;
+    const result = await analyze(articleId, { attemptTag: opts.attemptTag });
     if (!result) return { state: "missing" };
     // Only a title or a feed summary: the article page first; extraction queues the analysis again.
     if (result.needsBody || !result.output) {

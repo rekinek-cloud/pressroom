@@ -7,6 +7,7 @@ import { publishArticle } from "../publication/publish.ts";
 import { settleNonEditorial } from "./content.ts";
 import { articlePriority, enqueue, ensureQueue, QUEUES, work } from "./queue.ts";
 import { sql } from "../db.ts";
+import { engineOverrides } from "../modules.ts";
 import { isHistorical, newsCondition } from "../content/materials.ts";
 
 export async function registerEventJobs(boss: PgBoss) {
@@ -19,7 +20,7 @@ export async function registerEventJobs(boss: PgBoss) {
       return groupSignal(articleId, { regroup, deferRematch: true, embedWaitMs: 5_000, llmWaitMs: 30_000 });
     }
     const result = await groupArticle(articleId, { regroup, deferRematch: true });
-    if (result.storyId && !result.verdict.startsWith("signal")) {
+    if (result.storyId && !result.verdict.startsWith("signal") && engineOverrides().storyDigests !== false) {
       const gate = await shouldEnqueueDigest(result.storyId);
       if (gate.enqueue) {
         // Keep long cooldown deferrals on a separate singletonKey so urgent editorial withdrawal/correction
@@ -50,7 +51,7 @@ export async function registerEventJobs(boss: PgBoss) {
     }
     return res;
   });
-  await work(boss, QUEUES.digest, { localConcurrency: 2, pollingIntervalSeconds: 5 }, ({ storyId }) => composeStoryDigest(storyId));
+  await work(boss, QUEUES.digest, { localConcurrency: 2, pollingIntervalSeconds: 5 }, async ({ storyId }) => (engineOverrides().storyDigests === false ? { skipped: true } : composeStoryDigest(storyId)));
 }
 
 let inFlightFallbackPublish: Promise<number> | null = null;

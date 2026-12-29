@@ -114,7 +114,13 @@ function parsePrintedDate(value: string | null | undefined, utcOffset: string): 
   };
 }
 
-export function parseLooseDate(value: string | null | undefined, utcOffset = "+08:00"): Date | null {
+/** The zone of a time written without one, for sources that set none of their own. */
+let defaultOffset = "+08:00";
+export function setDefaultUtcOffset(offset: string): void {
+  defaultOffset = offset;
+}
+
+export function parseLooseDate(value: string | null | undefined, utcOffset = defaultOffset): Date | null {
   return parsePrintedDate(value, utcOffset).at;
 }
 
@@ -125,7 +131,7 @@ export interface PublicationDate {
   publicationTime: string | null;
 }
 
-export function readPublicationDate(value: string | null | undefined, utcOffset = "+08:00"): PublicationDate {
+export function readPublicationDate(value: string | null | undefined, utcOffset = defaultOffset): PublicationDate {
   const printed = parsePrintedDate(value, utcOffset);
   if (!printed.at) return { publishedAt: null, publicationTime: null };
   if (printed.timed || /^\d{14}$/.test((value ?? "").trim())) return { publishedAt: printed.at, publicationTime: printed.at.toISOString() };
@@ -157,7 +163,7 @@ function dayAt(at: Date, utcOffset: string): string {
  * undated and missed that day's news. Hours and minutes keep a time, however many; days keep the calendar day in the
  * source's offset, and "今天/昨天/前天 HH:MM" is that time on that day there.
  */
-export function readRelativeDate(value: string | null | undefined, now: Date, utcOffset = "+08:00"): PublicationDate {
+export function readRelativeDate(value: string | null | undefined, now: Date, utcOffset = defaultOffset): PublicationDate {
   // A byline leads the date in the same element ("版面之外·今天 15:46"), and some pages print no byline
   // at all but still open the element with the separator ("· 37分钟前"). A separator attached to
   // the words ("·今天 15:46") is punctuation inside one text, not a separator.

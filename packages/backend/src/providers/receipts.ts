@@ -12,6 +12,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { inBatches, sql, type Db } from "../db.ts";
 import { sha256, stableJson } from "../lib/ids.ts";
 import { shutdownSignal } from "../lib/shutdown.ts";
+import { engineOverrides } from "../modules.ts";
 
 export const AUTO_RELEASE_NOTE = "自动放行：结果未知超过 30 分钟，未核对是否计费";
 
@@ -224,6 +225,8 @@ export interface ReceiptRequest {
   attemptTag?: string;
   /** A backup request continues this logical request without resending its unknown primary (marked on the primary). */
   fallbackFor?: string;
+  /** For a module's spending limit: the size of what is about to be sent. */
+  estimate?: { inputChars: number; maxTokens: number };
   /** An overall caller deadline also bounds the wait between rejected attempts. */
   deadline?: AbortSignal;
 }
@@ -461,6 +464,7 @@ async function paidAttempt(
     await sql.begin(async (tx) => {
       await tx`UPDATE receipts SET status = ${status}, error = ${message}, updated_at = now() WHERE id = ${receiptId}`;
       await tx`UPDATE receipt_attempts SET status = ${status}, error = ${attemptError}, latency_ms = ${Math.round(performance.now() - started)}, finished_at = now() WHERE id = ${attemptId}`;
+      await engineOverrides().settlePaid?.(tx, attemptId, { rejected: status === "failed", unknown: status === "unknown" });
       if (spendingRefused) await stopForRefusal(tx, providerStopKey(req.service, req.model));
     });
     if (delay !== undefined) {
@@ -499,6 +503,10 @@ async function paidAttempt(
         cost = ${outcome.cost?.amount ?? null}, currency = ${outcome.cost?.currency ?? null}, cost_basis = ${outcome.cost?.basis ?? null},
         latency_ms = ${Math.round(performance.now() - started)}, finished_at = now()
       WHERE id = ${attemptId}`;
+    await engineOverrides().settlePaid?.(tx, attemptId, {
+      rejected: false, usage: outcome.usage ?? null,
+      costUsd: outcome.cost && outcome.cost.currency === "USD" ? outcome.cost.amount : null,
+    });
     // A real answer is the only proof that access is back; only touch settings when Tx 1 observed a stop row.
     if (hasStopRow) await clearStop(tx, providerStopKey(req.service, req.model), attemptId);
   });
@@ -509,6 +517,8 @@ async function startAttempt(tx: Db, receiptId: number, attempt: number, req: Rec
   const [row] = await tx<{ id: number }[]>`
     INSERT INTO receipt_attempts (receipt_id, attempt, service, model, status) VALUES (${receiptId}, ${attempt}, ${req.service}, ${req.model ?? null}, 'pending')
     RETURNING id`;
+  // The one place every paid request passes, inside the reservation's transaction.
+  await engineOverrides().reservePaid?.(tx, row!.id, { service: req.service, model: req.model, purpose: req.purpose, estimate: req.estimate });
   return row!.id;
 }
 

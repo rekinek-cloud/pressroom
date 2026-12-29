@@ -13,7 +13,7 @@ import {
   decodeInt8ToFloat, decodeInt8Vector, dotInt8, encodeInt8Vector, type Int8Vector,
 } from "@aihot/contracts/grouping";
 import { z } from "zod";
-import { rejectConnectFailure } from "./llm.ts";
+import { providerCost, rejectConnectFailure } from "./llm.ts";
 import { credential, modelCallsEnabled } from "../config.ts";
 import { sql } from "../db.ts";
 import { sha256 } from "../lib/ids.ts";
@@ -21,13 +21,23 @@ import { assertAccepted, completeReceipt, ModelOutputError, ModelUnavailableErro
 
 export { decodeInt8Vector, dotInt8, encodeInt8Vector, type Int8Vector };
 
-const own = !!credential("models", "EMBEDDING_API_KEY");
-export const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL || (own ? "text-embedding-3-small" : "text-embedding-v4");
+let own = false;
+export let EMBEDDING_MODEL = "";
 /** Requested dimensions, when the provider takes the parameter (0 leaves it to the model). */
-export const EMBEDDING_DIMS = Number(process.env.EMBEDDING_DIMS ?? (own ? 0 : 256));
-const SERVICE = own ? "embedding" : "dashscope";
+export let EMBEDDING_DIMS = 0;
+let SERVICE = "embedding";
 /** A vector of the configured size; a stored one of another size (EMBEDDING_DIMS changed) is computed again. */
-const VECTOR = EMBEDDING_DIMS > 0 ? z.array(z.number()).length(EMBEDDING_DIMS) : z.array(z.number()).min(1);
+let VECTOR = z.array(z.number()).min(1);
+
+/** Read the embedding settings again; `service` names the receipts (and so the provider stop) of a module's provider. */
+export function reloadEmbeddingConfig(service?: string): void {
+  own = !!credential("models", "EMBEDDING_API_KEY");
+  EMBEDDING_MODEL = process.env.EMBEDDING_MODEL || (own ? "text-embedding-3-small" : "text-embedding-v4");
+  EMBEDDING_DIMS = Number(process.env.EMBEDDING_DIMS ?? (own ? 0 : 256));
+  SERVICE = service ?? (own ? "embedding" : "dashscope");
+  VECTOR = EMBEDDING_DIMS > 0 ? z.array(z.number()).length(EMBEDDING_DIMS) : z.array(z.number()).min(1);
+}
+reloadEmbeddingConfig();
 
 /** Embeddings are paid model calls: MODEL_CALLS_ENABLED=false switches them off like every other call. */
 export function embeddingsAvailable(): boolean {
@@ -40,7 +50,8 @@ async function embedBatch(texts: string[], subject: string, attemptTag?: string)
   const base = own ? credential("models", "EMBEDDING_BASE_URL") ?? "https://api.openai.com/v1" : credential("models", "DASHSCOPE_BASE_URL") ?? "https://dashscope.aliyuncs.com/compatible-mode/v1";
   const key = own ? credential("models", "EMBEDDING_API_KEY") : credential("models", "DASHSCOPE_API_KEY");
   if (!key) throw new ModelUnavailableError("EMBEDDING_API_KEY (or DASHSCOPE_API_KEY) missing");
-  const request = { service: SERVICE, model: EMBEDDING_MODEL, purpose: "embedding", subject, identity: { model: EMBEDDING_MODEL, dims: EMBEDDING_DIMS, texts: texts.map((t) => sha256(t)) }, requestSummary: { count: texts.length }, attemptTag };
+  const request = { service: SERVICE, model: EMBEDDING_MODEL, purpose: "embedding", subject, identity: { model: EMBEDDING_MODEL, dims: EMBEDDING_DIMS, texts: texts.map((t) => sha256(t)) }, requestSummary: { count: texts.length }, attemptTag,
+    estimate: { inputChars: texts.reduce((n, t) => n + t.length, 0), maxTokens: 0 } };
   const call = async () => {
     const res = await fetch(`${base.replace(/\/$/, "")}/embeddings`, {
       method: "POST",
@@ -55,7 +66,7 @@ async function embedBatch(texts: string[], subject: string, attemptTag?: string)
     catch { response = { unparsable: text.slice(0, 20000) }; }
     const usage = response && typeof response === "object" && "usage" in response
       ? response.usage as Record<string, unknown> : null;
-    return { response, usage, cost: null };
+    return { response, usage, cost: providerCost(usage, res.headers) };
   };
   const receipt = await paidRequest(request, call);
   if (receipt.reused && !(receipt.response && typeof receipt.response === "object" && "data" in receipt.response)) {
