@@ -44,6 +44,18 @@ Gdy miara nie wychodzi, najpierw popraw polecenie lub model, najwyżej 3 próby.
 ## D. Odbiór i 7 dni
 
 - Odbiór przez agenta Claude nie zastępuje Codexa i nie zużywa jego rund. Codex ma do dwóch: pierwszą po częściach A–C, drugą tylko dla pozycji, które zablokował. Do jego polecenia dopisz to zlecenie.
-- Uruchomienie Codexa nie może zależeć od otwartej sesji. Ustaw je na serwerze.
+- Codex rusza dopiero, gdy części A–C mają dowody w repozytorium, w tym koszt pełnej doby. Wcześniejszy start zużyłby rundę na „BRAK DOWODU”. Zegara na serwerze nie ustawiasz i blokady trybu automatycznego nie obchodzisz. Uruchamiasz skrypt `scripts/codex/odbior-etap-1.sh` sam, jako ostatni krok.
 - Licznik 7 dni liczy się od chwili, gdy działa model, a część B jest wdrożona. Wcześniejsze dni się nie liczą.
 - Popraw `zlecenia/na-pozniej.md` i `zlecenia/czeka-na-valda.md`, napisz meldunek w dwóch częściach.
+
+## E. Uzupełnienie po przeglądzie commita `7e8fbcd`
+
+Z `zlecenia/na-pozniej.md` wracają dwie pozycje. Reszta zostaje na później.
+
+**E1. Pozycja 11: stare wpisy nie są nowością.** Nowe źródło bez dat przy drugim pobraniu wpuszcza do Newsów około 70 starych wpisów i za nie płaci. Wszystko, co było na liście przy pierwszym pobraniu, zapamiętaj jako znane, także pozycje ponad limit „ile starych wpisów pobrać”. Nowością jest tylko to, czego na tej liście nie było. Test: źródło bez dat z 75 pozycjami, limit 5, dwa pobrania, potem jedna naprawdę nowa pozycja. W Newsach ma być dokładnie jedna.
+
+**E2. Pozycja 15: progi do panelu.** `TIE_MIN_CONFIDENCE`, progi z `events/signals.ts` i `events/graph.ts`, 30 minut przy nowym źródle i 2000 znaków do podobieństwa przenieś do „Zaawansowane”. To zasada 2.
+
+**E3. Przed Codexem** zaktualizuj oba meldunki (nadal opisują stan sprzed domknięcia) i dodaj zrzuty nowego ekranu modeli i Newsów z prawdziwymi polskimi tekstami, na telefonie i komputerze.
+
+Kolejność: E1 i E2 teraz, w czasie gdy kolejka się opracowuje. Potem część C, E3 i Codex.
